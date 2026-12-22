@@ -2574,6 +2574,27 @@ table.tp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .mm-logo svg { width: 29px; height: 29px; display: block; }
 .mm-empty { padding: 44px 0; text-align: center; font-size: 14px; color: #9aa0a6; }
 
+/* ============================================================
+   选择模型弹窗 · TokenPlan tab（12/22）
+   仅展示生效中套餐；默认只展开第一个套餐。
+   套餐头（对齐原型）= 名称 · 生效中 · 有效期至：YYYY-MM-DD · 剩N/共N Credits
+   单行水平排列，无分类标签；额度块 = 文案 + 下方进度条（与免费体验行同款 mm-qbar）。
+   ============================================================ */
+.mm-tabs button[hidden] { display: none; }
+.mm-card.is-plan .mm-ghead { height: 52px; margin-bottom: 2px; padding-left: 30px; padding-right: 24px; gap: 10px; }
+.mm-card.is-plan .mm-group + .mm-group { margin-top: 4px; }
+.mm-pname { font-size: 14px; font-weight: 600; color: #5a5a5a; white-space: nowrap; }
+.mm-pon { font-size: 12px; color: #68b089; white-space: nowrap; }
+.mm-pend { font-size: 12px; color: #929292; white-space: nowrap; }
+.mm-pquota {
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+  gap: 5px; margin-left: auto; white-space: nowrap; cursor: help;
+}
+.mm-pquota .mm-qtxt { font-size: 12px; color: #adadad; }
+.mm-pquota .mm-qtxt b { font-weight: 600; color: #8a8a8a; }
+.mm-pquota .mm-qbar { width: 150px; height: 4px; }
+.mm-plan-empty { padding: 14px 0 18px; font-size: 13px; }
+
 /* toast */
 .toast {
   position: fixed; left: 50%; bottom: 132px;
@@ -6430,7 +6451,6 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       <div class="set-group-label">模型能力</div>
       <a class="set-item is-active" data-panel="p-model"><svg><use href="#i-box"/></svg>模型服务</a>
       <a class="set-item" data-panel="p-default"><svg><use href="#i-book"/></svg>默认模型</a>
-      <a class="set-item" data-panel="p-api"><svg><use href="#i-server"/></svg>API 服务器</a>
     </div>
 
     <div class="set-group">
@@ -7135,51 +7155,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 3. API 服务器 ==================== -->
-    <div class="set-panel" id="p-api">
-      <div class="panel-head">
-        <div>
-          <h2>API 服务器</h2>
-          <p>通过 OpenAI 兼容的 HTTP API 暴露 AiOnly Studio 的 AI 功能</p>
-        </div>
-        <div class="grow"></div>
-        <button class="btn btn-primary"><svg style="width:14px;height:14px"><use href="#i-doc"/></svg>API 文档</button>
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <div class="row-main">
-            <div class="row-title" style="font-weight:600"><span class="dot dot-ok" style="margin-right:3px"></span>
-              <span style="color:#12a150">运行中</span></div>
-            <div class="row-desc" style="margin-top:6px">http://127.0.0.1:23333</div>
-          </div>
-          <div class="row-ctrl">
-            <button class="btn btn-ghost" style="height:28px;font-size:12px;border:none;color:#5a6472"><svg style="width:13px;height:13px"><use href="#i-refresh"/></svg>重启</button>
-            <button class="icon-btn" style="border:1px solid #ffc9c9;color:#ff4d4f"><svg><use href="#i-power"/></svg></button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h4>API 密钥</h4></div>
-        <div class="row" style="padding-top:0;min-height:0"><div class="row-desc">用于 API 访问的安全认证令牌</div></div>
-        <div class="card-body" style="padding-top:10px">
-          <div class="inp-group">
-            <input type="text" value="cs-sk-847eac46-669e-4813-96c0-ab1e75df3a65" readonly aria-label="API 密钥">
-            <button class="icon-btn" title="复制"><svg><use href="#i-copy"/></svg></button>
-          </div>
-        </div>
-
-        <div class="card-head"><h4>授权标头</h4></div>
-        <div class="card-body">
-          <div class="inp-group">
-            <input type="text" value="Authorization: Bearer cs-sk-847eac46-669e-4813-96c0-ab1e75df3a65" readonly aria-label="授权标头">
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== 4. 常规设置 ==================== -->
+    <!-- ==================== 3. 常规设置 ==================== -->
     <div class="set-panel" id="p-general">
       <div class="card">
         <div class="card-head"><h4>常规设置</h4></div>
@@ -7247,7 +7223,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 5. 显示设置 ==================== -->
+    <!-- ==================== 4. 显示设置 ==================== -->
     <div class="set-panel" id="p-display">
       <div class="card">
         <div class="card-head"><h4>显示设置</h4></div>
@@ -7322,7 +7298,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 6. 数据设置 ==================== -->
+    <!-- ==================== 5. 数据设置 ==================== -->
     <div class="set-panel split" id="p-data">
       <aside class="sub-nav">
         <div class="sub-group" style="padding-top:0">基础数据设置</div>
@@ -7709,7 +7685,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 7. MCP 服务器 ==================== -->
+    <!-- ==================== 6. MCP 服务器 ==================== -->
     <div class="set-panel split is-white" id="p-mcp">
       <aside class="sub-nav">
         <div class="sub-chip"><svg><use href="#i-mcp-node"/></svg>MCP 服务器</div>
@@ -7732,7 +7708,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 8. 技能 ==================== -->
+    <!-- ==================== 7. 技能 ==================== -->
     <div class="set-panel split is-white" id="p-skill">
       <aside class="sub-nav">
         <div class="sub-head">已安装 (2)</div>
@@ -7762,7 +7738,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 9. 网络搜索 ==================== -->
+    <!-- ==================== 8. 网络搜索 ==================== -->
     <div class="set-panel split" id="p-web">
       <aside class="sub-nav">
         <div class="sub-search is-pill"><svg><use href="#i-search"/></svg>网络搜索</div>
@@ -7848,7 +7824,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 10. 快捷短语 ==================== -->
+    <!-- ==================== 9. 快捷短语 ==================== -->
     <div class="set-panel" id="p-phrase">
       <div class="card" style="min-height:480px">
         <div class="card-head">
@@ -7859,7 +7835,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 11. 快捷键 ==================== -->
+    <!-- ==================== 10. 快捷键 ==================== -->
     <div class="set-panel" id="p-keyboard">
       <div class="card">
         <div class="card-head"><h4>快捷键</h4></div>
@@ -7972,7 +7948,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 12. 快捷助手 ==================== -->
+    <!-- ==================== 11. 快捷助手 ==================== -->
     <div class="set-panel" id="p-assistant">
       <div class="card">
         <div class="card-head"><h4>快捷助手</h4></div>
@@ -7987,7 +7963,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 13. 划词助手 ==================== -->
+    <!-- ==================== 12. 划词助手 ==================== -->
     <div class="set-panel" id="p-select">
       <div class="card">
         <div class="card-head"><h4>划词助手</h4></div>
@@ -8006,7 +7982,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       </div>
     </div>
 
-    <!-- ==================== 14. 关于我们 ==================== -->
+    <!-- ==================== 13. 关于我们 ==================== -->
     <div class="set-panel" id="p-about">
       <div class="card">
         <div class="card-head"><h4>关于我们</h4></div>
@@ -8081,6 +8057,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       <div class="mm-tabs" id="mmTabs" hidden>
         <button class="is-on" data-tab="pay">按量付费</button>
         <button data-tab="free">免费体验</button>
+        <button data-tab="plan">TokenPlan</button>
       </div>
       <span class="mm-stat" id="mmStat" hidden></span>
     </div>
@@ -8587,6 +8564,54 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     ] }
   ];
 
+  /* 12/22：TokenPlan 套餐数据。status: 'on' 生效中 / 'off' 已失效。
+     items = [模型名, 图标键, 标签, 额度]，与 PRESET 同构，便于复用 itemHTML。
+     已失效套餐排在列表最下方（渲染时统一排序，不依赖此处书写顺序）。 */
+  var PLANS = [
+    { id: 'p1', name: '专业版', cat: '月度订阅', status: 'on',
+      left: 680000, total: 1000000, end: '2027-01-15 23:59', rpm: 60,
+      items: [
+        ['kimi-k2.8-preview', 'kimi', ['new']],
+        ['Kimi K3.1 Pro', 'kimi'],
+        ['aionly.gpt-5.6-sol', 'gpt'],
+        ['aionly.gemini-3.7-flash', 'gemini']
+      ] },
+    { id: 'p2', name: '轻量版', cat: '月度订阅', status: 'on',
+      left: 210000, total: 500000, end: '2026-12-31 23:59', rpm: 20,
+      items: [
+        ['DeepSeek-V4', 'deepseek'],
+        ['Qwen3-Max', 'qwen'],
+        ['Doubao-1.5-Pro', 'doubao']
+      ] },
+    { id: 'p3', name: '畅享版', cat: '季度订阅', status: 'on',
+      left: 2400000, total: 3000000, end: '2027-03-20 23:59', rpm: 120,
+      items: [
+        ['Claude 4.7 Sonnet', 'claude'],
+        ['Gemini 4 Argon', 'gemini'],
+        ['GPT-5.1', 'gpt'],
+        ['aionly.gpt-5.6-terra', 'gpt']
+      ] },
+    { id: 'p4', name: '轻量版', cat: '月度订阅', status: 'off',
+      left: 0, total: 500000, end: '2026-11-30 23:59', rpm: 20,
+      items: [
+        ['DeepSeek-V4', 'deepseek'],
+        ['Qwen3-Coder', 'qwen']
+      ] },
+    { id: 'p5', name: '体验版', cat: '7 天体验', status: 'off',
+      left: 0, total: 100000, end: '2026-10-08 23:59', rpm: 5,
+      items: [
+        ['kimi-k2.6', 'kimi']
+      ] }
+  ];
+  var planOpen = {};      // 套餐展开态：id → true
+  var lastSrc = {};       // 单选来源：模型名 → 上次选择时所在的 tab（'pay'|'free'|'plan'）
+  var lastPlan = {};      // 单选来源套餐：模型名 → 套餐 id（tab 为 plan 时有效）
+  function planFirstId() { return activePlans()[0] ? activePlans()[0].id : ''; }
+  function planById(id) {
+    for (var i = 0; i < PLANS.length; i++) if (PLANS[i].id === id) return PLANS[i];
+    return null;
+  }
+
   /* 免费体验额度：文本模型按 token 计费、图片模型按张计费（第 BI 轮新增「张」）。
      单位由 q.unit 决定：'image' → 张；缺省 → tokens。
      两种场景：reset='once' 一次性（用完即失效）/ reset='month' 按月重置（每月固定额度）。
@@ -8619,7 +8644,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     return false;
   }
 
-  function itemHTML(it) {
+  function itemHTML(it, dead, planId) {
     var on = mode === 'multi' ? isPicked(it[0]) : it[0] === cur;
     // 多选行同时保留额度块与角色控件（右侧依次：额度 → 角色）
     var showQuota = (tab === 'free');
@@ -8628,8 +8653,11 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     return '<' + tag + ' class="mm-item' +
       (on ? (mode === 'multi' ? ' is-checked' : ' is-current') : '') +
       (showQuota ? ' has-quota' : '') +
+      (dead ? ' is-dead' : '') +
       '" data-val="' + it[0] + '" data-ico="' + it[1] + '"' +
-      (mode === 'multi' ? ' role="button" tabindex="0"' : '') + '>' +
+      (planId ? ' data-plan="' + planId + '"' : '') +
+      (dead ? ' aria-disabled="true"' : '') +
+      (mode === 'multi' && !dead ? ' role="button" tabindex="0"' : '') + '>' +
       (mode === 'multi' ? '<span class="mm-check"><svg><use href="#i-check"/></svg></span>' : '') +
       '<span class="mm-logo"><svg><use href="#i-mk-' + it[1] + '"/></svg></span>' +
       '<span class="mm-mid">' +
@@ -8640,6 +8668,59 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       '</' + tag + '>';
   }
 
+  /* 12/22：TokenPlan tab 的套餐分组渲染。
+     - 仅展示生效中的套餐（12/22 第 2 轮：已失效套餐不再出现在弹窗里）
+     - 默认只展开第一个套餐，其余收起
+     - 套餐头对齐原型：名称 · 生效中 · 有效期至：YYYY-MM-DD · 剩N/共N Credits；无分类标签
+     - 第 3 轮：额度文案下方加进度条（与免费体验行同款 mm-qbar，按剩余比例取色） */
+  function planQuotaHTML(p) {
+    var ratio = p.total > 0 ? Math.max(0, p.left) / p.total : 0;
+    var lvl = p.left <= 0 ? 'is-empty' : (ratio >= 0.5 ? 'is-high' : (ratio >= 0.2 ? 'is-mid' : 'is-low'));
+    var pct = p.left <= 0 ? 0 : Math.max(4, Math.round(ratio * 100));
+    return '<span class="mm-pquota" title="套餐剩余 Credits">' +
+      '<span class="mm-qtxt">剩<b>' + fmtInt(p.left) + '</b>/共' + fmtInt(p.total) + ' Credits</span>' +
+      '<span class="mm-qbar ' + lvl + '"><i style="width:' + pct + '%"></i></span>' +
+      '</span>';
+  }
+  function planDate(s) { return (s || '').split(' ')[0]; }
+  function planGroupHTML(p) {
+    var open = planOpen[p.id];
+    return '<div class="mm-group mm-plan' + (open ? '' : ' is-closed') + '" data-plan="' + p.id + '">' +
+      '<div class="mm-ghead mm-pghead" data-plan-head="' + p.id + '">' +
+        '<svg><use href="#i-chev-down"/></svg>' +
+        '<span class="mm-pname">' + p.name + '</span>' +
+        '<span class="mm-pon">生效中</span>' +
+        '<span class="mm-pend">有效期至：' + planDate(p.end) + '</span>' +
+        planQuotaHTML(p) +
+      '</div>' +
+      '<div class="mm-list">' + (p.items.map(function (it) { return itemHTML(it, false, p.id); }).join('') ||
+        '<div class="mm-empty mm-plan-empty">该套餐暂无可用模型</div>') + '</div>' +
+    '</div>';
+  }
+  function activePlans() {
+    return PLANS.filter(function (p) { return p.status === 'on'; });
+  }
+  function renderPlans(q) {
+    q = (q || '').trim().toLowerCase();
+    var list = activePlans();
+    if (q) {
+      list = list.filter(function (p) {
+        return p.name.toLowerCase().indexOf(q) >= 0 ||
+          p.items.some(function (it) { return it[0].toLowerCase().indexOf(q) >= 0; });
+      });
+    }
+    var html = '';
+    list.forEach(function (p) { html += planGroupHTML(p); });
+    // 搜索时自动展开命中的套餐，便于直接看到匹配模型
+    if (q) {
+      planOpen = {};
+      list.forEach(function (p) { planOpen[p.id] = true; });
+      html = '';
+      list.forEach(function (p) { html += planGroupHTML(p); });
+    }
+    body.innerHTML = html || '<div class="mm-empty">没有找到匹配的套餐或模型</div>';
+  }
+
   function hasFree() {
     return data.some(function (grp) {
       return grp.items.some(function (it) { return !!it[3]; });
@@ -8647,6 +8728,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   }
 
   function render(q) {
+    if (tab === 'plan') { renderPlans(q); return; }
     q = (q || '').trim().toLowerCase();
     var html = '';
     data.forEach(function (grp) {
@@ -8658,7 +8740,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       if (!list.length) return;
       html += '<div class="mm-group">' +
         '<div class="mm-ghead"><svg><use href="#i-chev-down"/></svg><span>' + grp.g + '</span></div>' +
-        '<div class="mm-list">' + list.map(itemHTML).join('') + '</div></div>';
+        '<div class="mm-list">' + list.map(function (it) { return itemHTML(it); }).join('') + '</div></div>';
     });
     body.innerHTML = html || '<div class="mm-empty">' +
       (tab === 'free' ? '暂无可体验的免费模型' : '没有找到匹配的模型') + '</div>';
@@ -8666,21 +8748,36 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 
   /* 11/24：群聊 / 翻译菜单的「选择模型」弹窗只保留「按量付费」，
      去掉「按量付费 / 免费体验」切换 tab；其它页面保持不变。
+     12/22：文本与群聊弹窗新增 TokenPlan tab（可在生效中套餐里选模型）。
      页面标识由 build.py 注入到 body[data-page]，预览页从生成页复制会自动继承。 */
   function onlyPayPage() {
     var p = document.body.getAttribute('data-page') || '';
     return p === 'group' || p === 'translate';
   }
+  /* 哪些页面提供 TokenPlan 入口：12/22 需求「文本与群聊选择模型弹窗」。
+     文本 = 首页 / 对话页；群聊 = group。翻译页与绘画页暂不提供。 */
+  function planPage() {
+    var p = document.body.getAttribute('data-page') || '';
+    return p === 'index' || p === 'chat' || p === 'group';
+  }
   function syncTabs() {
-    var can = hasFree() && !onlyPayPage();
-    if (tabs) tabs.hidden = !can;
-    if (!can) tab = 'pay';
+    var canFree = hasFree() && !onlyPayPage();
+    var canPlan = planPage();
     if (tabs) {
+      tabs.hidden = !(canFree || canPlan);
       [].forEach.call(tabs.children, function (b) {
-        b.classList.toggle('is-on', b.getAttribute('data-tab') === tab);
+        var k = b.getAttribute('data-tab');
+        b.hidden = (k === 'free' && !canFree) || (k === 'plan' && !canPlan);
+        b.classList.toggle('is-on', k === tab);
       });
+      if (tab === 'free' && !canFree) tab = 'pay';
+      if (tab === 'plan' && !canPlan) tab = 'pay';
     }
     if (card) card.classList.toggle('is-free', tab === 'free');
+    if (card) card.classList.toggle('is-plan', tab === 'plan');
+    // 12/22 第 5 轮：TokenPlan 模式下右上按钮改为「订购新套餐」
+    var newBtn = document.getElementById('mmNew');
+    if (newBtn) newBtn.textContent = tab === 'plan' ? '订购新套餐' : '开通新模型';
   }
 
   function syncFoot() {
@@ -8689,28 +8786,13 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     if (okBtn) okBtn.disabled = picked.length === 0;
   }
 
-  /* 「已开通 N / 共 M」计数（参考实机截图）：
-     N = 当前选择列表里已开通可用的模型数（按 data 实际条目统计，去重）；
-     M = N + 平台模型目录里尚未开通的模型数（来自「添加模型」弹窗的 DATA，
-         经 window.__modelCatalog.size 暴露），即用户在平台上可拥有的模型总数。
-     多选（群聊 @ 引用成员）形态不展示该计数，避免与底部「已选 N/上限」混淆。 */
+  /* 12/22 第 5 轮：「已开通 N / 共 M」计数整块去掉（用户要求）。
+     stat 节点保留但永久隐藏；tab 行仅承载 tab 按钮。
+     多选 / TokenPlan 下 tab 行也不再有计数。 */
   function syncStat() {
     if (!stat) return;
-    if (mode === 'multi') { stat.hidden = true; syncTabrow(); return; }
-    var opened = 0, seen = {};
-    (data || []).forEach(function (grp) {
-      (grp.items || []).forEach(function (it) {
-        var nm = it && it[0];
-        if (nm && !seen[nm]) { seen[nm] = 1; opened++; }
-      });
-    });
-    var extra = 0;
-    try {
-      if (window.__modelCatalog && typeof window.__modelCatalog.size === 'function') extra = window.__modelCatalog.size(catKind);
-    } catch (e) { extra = 0; }
-    var total = opened + extra;
-    stat.innerHTML = '已开通 <b>' + opened + '</b> / 共 ' + total;
-    stat.hidden = false;
+    stat.hidden = true;
+    stat.innerHTML = '';
     syncTabrow();
   }
 
@@ -8739,8 +8821,26 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     onUpgrade = cfg.onUpgrade || null;
     catKind = cfg.kind || 'text';
     card.classList.toggle('is-multi', mode === 'multi');
-    if (input) { input.value = ''; input.placeholder = mode === 'multi' ? '搜索模型...' : '搜索模型...'; }
+    if (input) { input.value = ''; }
+    planOpen = {};
+    /* 12/22 第 4 轮修复：按「上次选择时所在的 tab」定位，而不是按模型名反查。
+       套餐里的模型同时存在于按量付费列表，按名字猜会把「在按量付费里选的」误定位到 TokenPlan。
+       单选：lastSrc[模型名] 记录来源 tab；多选：selected[0][3] 携带来源。
+       无记录 → 按量付费。 */
     tab = 'pay';
+    var src = mode === 'multi' ? (picked[0] ? picked[0][3] : '') : lastSrc[cur];
+    var srcPlan = mode === 'multi' ? (picked[0] ? picked[0][4] : '') : lastPlan[cur];
+    if (src === 'plan' && planPage()) {
+      tab = 'plan';
+      if (srcPlan && planById(srcPlan)) planOpen[srcPlan] = true;
+    } else if (src === 'free' && hasFree() && !onlyPayPage()) {
+      tab = 'free';
+    }
+    if (tab !== 'plan') {
+      var fid = planFirstId();
+      if (fid) planOpen[fid] = true;
+    }
+    if (input) input.placeholder = tab === 'plan' ? '搜索套餐或模型...' : '搜索模型...';
     syncTabs();
     syncStat();
     render('');
@@ -8810,20 +8910,34 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   if (mrpLib) mrpLib.addEventListener('click', function () { openRoleModal('roleLibModal'); });
 
   if (tabs) tabs.addEventListener('click', function (e) {
-    if (onlyPayPage()) return;
     var b = e.target.closest('button[data-tab]');
-    if (!b) return;
+    if (!b || b.hidden) return;
+    if (b.getAttribute('data-tab') === 'free' && onlyPayPage()) return;
     var t = b.getAttribute('data-tab');
     if (t === tab) return;
     tab = t;
-    syncTabs();
+    if (input) input.placeholder = tab === 'plan' ? '搜索套餐或模型...' : '搜索模型...';
     if (input) input.value = '';
+    // 每次进入 TokenPlan 都恢复「仅展开第一个套餐」的默认态
+    if (tab === 'plan') {
+      planOpen = {};
+      var fid = planFirstId();
+      if (fid) planOpen[fid] = true;
+    }
+    syncTabs();
+    syncStat();
     render('');
   });
 
   mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
   document.getElementById('mmX').addEventListener('click', close);
   document.getElementById('mmNew').addEventListener('click', function () {
+    // 12/22 第 5 轮：TokenPlan 模式下按钮为「订购新套餐」，直接去 token plan 页选购
+    if (tab === 'plan') {
+      toast('订购新套餐：前往 token plan 选购');
+      if (window.__gotoTokenPlan) window.__gotoTokenPlan();
+      return;
+    }
     if (window.addModelPicker) window.addModelPicker.open({
       onDone: function (names) { toast('已开通 ' + names.length + ' 个模型：' + names.join('、')); }
     });
@@ -8838,6 +8952,16 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   if (input) input.addEventListener('input', function () { render(input.value); });
 
   body.addEventListener('click', function (e) {
+    // 12/22：TokenPlan 套餐头 → 折叠/展开
+    var phead = e.target.closest('[data-plan-head]');
+    if (phead) {
+      var pid = phead.getAttribute('data-plan-head');
+      var grp = phead.parentNode;
+      var willOpen = grp.classList.contains('is-closed');
+      grp.classList.toggle('is-closed', !willOpen);
+      planOpen[pid] = willOpen;
+      return;
+    }
     var head = e.target.closest('.mm-ghead');
     if (head) { head.parentNode.classList.toggle('is-closed'); return; }
     // 角色控件优先于整行勾选：点角色只改角色，不切换勾选状态
@@ -8852,6 +8976,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     if (!it) return;
     var name = it.getAttribute('data-val');
     var ico = it.getAttribute('data-ico');
+    var pid = it.getAttribute('data-plan') || '';
 
     if (mode === 'multi') {
       if (isPicked(name)) {
@@ -8861,7 +8986,8 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
           toast(member ? '会员最多选择 4 个模型' : '非会员最多选择 2 个模型，开通会员可选 4 个');
           return;
         }
-        picked.push([name, ico, roleMap[name] || '默认角色']);
+        // [名称, 图标, 角色, 来源tab, 来源套餐id] —— 后两项供再次打开时定位到用户上次选择的模式
+        picked.push([name, ico, roleMap[name] || '默认角色', tab, pid]);
       }
       render(input ? input.value : '');   // 重绘以同步勾选态与角色控件可用性
       syncFoot();
@@ -8869,6 +8995,8 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     }
 
     cur = name;
+    lastSrc[name] = tab;
+    lastPlan[name] = pid;
     body.querySelectorAll('.mm-item').forEach(function (n) { n.classList.remove('is-current'); });
     it.classList.add('is-current');
     if (typeof onPick === 'function') onPick(cur, ico);
