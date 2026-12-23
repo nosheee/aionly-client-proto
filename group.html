@@ -38,6 +38,8 @@
   --border: #e3ecf8;
   --border-strong: #d3e2f4;
   --divider: #edf2f9;
+  /* 工具箱 tab 选中徽标底（浅色下与主色一致） */
+  --badge-on-bg: #1677ff;
 
   --success: #22c55e;
   --success-bg: #e8f8ee;
@@ -111,6 +113,10 @@ html[data-theme="dark"] {
   --border: #34465c;
   --border-strong: #465b74;
   --divider: #2e4056;
+
+  /* 工具箱 tab 选中徽标底：深色下主色偏亮（#4a9eff），
+     白字对比度仅约 2.6:1，改用更深的品牌蓝保证可读性（#2472d4 → 4.74:1） */
+  --badge-on-bg: #2472d4;
 
   --success-bg: #16342a;
   --success-text: #4ade80;
@@ -776,48 +782,18 @@ svg { display: block; flex-shrink: 0; }
 
 /* ===================== 工具箱 ===================== */
 .toolbox { flex: 1; overflow-y: auto; padding: 18px 26px 30px; }
-.tb-banner {
-  display: flex; align-items: center; gap: 12px;
-  padding: 14px 18px; margin-bottom: 22px;
-  background: linear-gradient(100deg, var(--bg-input) 0%, var(--bg-panel) 60%, var(--bg-card) 100%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.tb-banner .badge {
-  width: 30px; height: 30px; border-radius: 9px;
-  background:var(--bg-card); display: grid; place-items: center;
-  box-shadow: 0 2px 6px rgba(23,58,110,.08);
-  color: var(--primary);
-}
-.tb-banner h3 { font-size: 13.5px; font-weight: 600; }
-.tb-banner p { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
 .tb-search {
-  margin-left: auto; width: 200px; height: 32px;
+  margin-left: auto; width: 200px; height: 32px; flex-shrink: 0;
   border-radius: 999px; border: 1px solid var(--border);
   background:var(--bg-card); padding: 0 14px 0 32px;
-  font-size: 12.5px; outline: none;
+  font-size: 12.5px; outline: none; color: var(--text-1);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 12px center;
+  transition: border-color .15s, box-shadow .15s;
 }
+.tb-search:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .tb-search::placeholder { color: var(--text-4); }
 
-.tb-group { margin-bottom: 10px; }
-.tb-group-head {
-  display: flex; align-items: center; gap: 7px;
-  padding: 9px 4px 11px;
-}
-.tb-group-head i { width: 3px; height: 13px; border-radius: 2px; background: var(--primary); }
-.tb-group-head span { font-size: 13px; font-weight: 600; }
-.tb-group-head em {
-  font-style: normal; font-size: 11px; color: var(--text-3);
-  background:var(--bg-panel); border-radius: 4px; padding: 1px 5px;
-}
-.tb-group-body {
-  background:var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px;
-}
 .tb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .tb-card {
   display: flex; align-items: center; gap: 11px;
@@ -838,6 +814,49 @@ svg { display: block; flex-shrink: 0; }
 .tb-card .arr { color: var(--text-4); }
 .tb-card .arr svg { width: 15px; height: 15px; }
 .tb-txt { flex: 1; min-width: 0; }
+
+/* ---------- 工具箱 · Tab 栏（12/23 tab 化改版） ---------- */
+.tb-tabs {
+  display: flex; align-items: center; gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+.tb-tab {
+  position: relative;
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 14px 12px;
+  border: 0; background: transparent;
+  font-family: inherit; font-size: 13.5px; font-weight: 500;
+  color: var(--text-2); cursor: pointer; user-select: none;
+  transition: color .15s;
+}
+.tb-tab em {
+  font-style: normal; font-size: 10.5px; font-weight: 500; line-height: 1.5;
+  color: var(--text-3); background: var(--bg-panel);
+  border-radius: 999px; padding: 1px 6px;
+}
+.tb-tab:hover { color: var(--text-1); }
+.tb-tab.is-on { color: var(--primary); font-weight: 600; }
+/* 12/23 用户口径：选中态徽标为实色主色底 + 白色数字（深色下换用更深品牌蓝保证白字可读） */
+.tb-tab.is-on em { color: #fff; background: var(--badge-on-bg); }
+.tb-tab.is-on::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px;
+  background: var(--primary); border-radius: 2px 2px 0 0;
+}
+.tb-panel { display: none; }
+.tb-panel.is-on { display: block; }
+/* 「全部」tab 内的分类小节标题 */
+.tb-sec {
+  display: flex; align-items: center; gap: 7px;
+  padding: 2px 4px 10px; margin-top: 6px;
+}
+.tb-sec:first-child { margin-top: 0; }
+.tb-sec i { width: 3px; height: 12px; border-radius: 2px; background: var(--primary); }
+.tb-sec span { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+.tb-sec em {
+  font-style: normal; font-size: 11px; color: var(--text-3);
+  background: var(--bg-panel); border-radius: 4px; padding: 1px 5px;
+}
 
 /* ===================== token plan ===================== */
 .tp {
@@ -1077,7 +1096,6 @@ table.tp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .tb-card { padding: 15px 16px; }
 .tb-card .tb-ico { width: 42px; height: 42px; border-radius: 11px; }
 .tb-card h4 { font-size: 13.5px; }
-.tb-group { margin-bottom: 14px; }
 
 /* 消息流顶部留白 */
 .msg-scroll { padding-top: 34px; }
@@ -1248,7 +1266,6 @@ table.tp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 
 /* 工具箱卡片图标：加大并保证可见 */
 .tb-card .tb-ico svg { width: 22px !important; height: 22px !important; }
-.tb-banner .badge svg { width: 19px !important; height: 19px !important; }
 
 /* ============================================================
    头像账户浮层
@@ -11342,6 +11359,47 @@ function toast(msg, ok) {
   var cards = Array.prototype.slice.call(document.querySelectorAll('.tb-card'));
   if (!cards.length) return;
 
+  /* 12/23 tab 化：分类 tab → 面板。「全部」面板由各分类卡片克隆生成，带分类小标题，
+     避免源页重复维护同一张卡片。 */
+  var KIND_LABEL = { tools: '内置工具', agents: 'Agent盒子', apps: '小程序' };
+  var KIND_ORDER = ['tools', 'agents', 'apps'];
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tb-tab'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.tb-panel'));
+  var allPanel = document.querySelector('.tb-panel[data-panel="all"]');
+
+  if (allPanel && !allPanel.children.length) {
+    KIND_ORDER.forEach(function (kind) {
+      var src = document.querySelector('.tb-panel[data-panel="' + kind + '"] .tb-grid');
+      if (!src || !src.children.length) return;
+      var sec = document.createElement('div');
+      sec.className = 'tb-sec';
+      sec.innerHTML = '<i></i><span>' + KIND_LABEL[kind] + '</span><em>' + src.children.length + '</em>';
+      allPanel.appendChild(sec);
+      allPanel.appendChild(src.cloneNode(true));
+    });
+    /* 克隆出来的卡片同样接入占位 toast */
+    Array.prototype.forEach.call(allPanel.querySelectorAll('.tb-card'), function (c) {
+      if (c.getAttribute('href')) return;
+      c.addEventListener('click', function (e) {
+        e.preventDefault();
+        var t = c.querySelector('h4');
+        toast('「' + (t ? t.textContent : '该功能') + '」为演示占位，暂未接入');
+      });
+    });
+  }
+
+  function activate(key) {
+    tabs.forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-tab') === key); });
+    panels.forEach(function (p) { p.classList.toggle('is-on', p.getAttribute('data-panel') === key); });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      activate(t.getAttribute('data-tab'));
+      var box = document.querySelector('.toolbox');
+      if (box) box.scrollTop = 0;
+    });
+  });
+
   cards.forEach(function (c) {
     if (c.getAttribute('href')) return;
     c.style.cursor = 'pointer';
@@ -11354,16 +11412,24 @@ function toast(msg, ok) {
 
   var search = document.querySelector('.tb-search');
   if (!search) return;
+  var allCards = Array.prototype.slice.call(document.querySelectorAll('.tb-card'));
   search.addEventListener('input', function () {
     var q = search.value.trim().toLowerCase();
-    cards.forEach(function (c) {
+    /* 有关键字时切到「全部」，让命中项跨分类一屏可见；清空后停留在当前 tab */
+    if (q && !allPanel.classList.contains('is-on')) activate('all');
+    allCards.forEach(function (c) {
       var hit = !q || c.textContent.toLowerCase().indexOf(q) >= 0;
       c.style.display = hit ? '' : 'none';
     });
-    document.querySelectorAll('.tb-group').forEach(function (g) {
-      var alive = Array.prototype.slice.call(g.querySelectorAll('.tb-card'))
-        .filter(function (c) { return c.style.display !== 'none'; }).length;
-      g.style.display = alive ? '' : 'none';
+    /* 「全部」面板内：分类下无命中项时隐藏整节（小标题 + 网格） */
+    Array.prototype.forEach.call(allPanel.children, function (node, idx) {
+      if (!node.classList || !node.classList.contains('tb-sec')) return;
+      var grid = allPanel.children[idx + 1];
+      var alive = grid ? Array.prototype.filter.call(grid.querySelectorAll('.tb-card'), function (c) {
+        return c.style.display !== 'none';
+      }).length : 0;
+      node.style.display = alive ? '' : 'none';
+      if (grid) grid.style.display = alive ? '' : 'none';
     });
   });
 })();
