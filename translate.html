@@ -11539,8 +11539,7 @@ function toast(msg, ok) {
   var upAudio = document.getElementById('vupAudio');
   var pickKind = 'image';
   var ACCEPT_ALL = fileInput ? fileInput.accept : 'image/*,video/*,audio/*';
-  /* 两个入口分别限定可选类型，避免「上传图片」里选到音频、 vice versa。
-     右侧「+」保持全类型。 */
+  /* 两个入口分别限定可选类型，避免「上传图片」里选到音频、 vice versa。 */
   function pickFile(kind) {
     pickKind = kind || 'image';
     if (!fileInput) return;
@@ -11548,7 +11547,17 @@ function toast(msg, ok) {
     fileInput.click();
   }
   function resetAccept() { if (fileInput) fileInput.accept = ACCEPT_ALL; }
-  if (addBtn) addBtn.addEventListener('click', function () { pickKind = 'image'; if (fileInput) { fileInput.accept = ACCEPT_ALL; fileInput.click(); } });
+  /* 12/23 真机取证：右侧素材栏顶部的「+」是「开启新对话」，不是上传。
+     上传只保留在输入框内的「上传图片」「上传音频」两个按钮。 */
+  if (addBtn) addBtn.addEventListener('click', function () {
+    if (stage) stage.classList.remove('is-view');
+    if (view) view.classList.remove('is-open');
+    if (results) results.innerHTML = '';
+    if (empty) empty.hidden = false;
+    if (thumbs) thumbs.innerHTML = '';
+    if (promptEl) { promptEl.value = ''; promptEl.dispatchEvent(new Event('input', { bubbles: true })); }
+    toast('已开启新对话');
+  });
   if (upImage) upImage.addEventListener('click', function () { pickFile('image'); });
   if (upAudio) upAudio.addEventListener('click', function () { pickFile('audio'); });
   if (fileInput) {
@@ -11560,10 +11569,12 @@ function toast(msg, ok) {
     var b = document.createElement('button');
     b.className = 'thumb';
     b.setAttribute('title', f.name);
+    /* 优先按文件自身 MIME 判断类型，pickKind 仅作兜底（部分系统文件 type 为空） */
+    var isAudioFile = /^audio\//.test(f.type) || (!f.type && pickKind === 'audio');
     if (/^video\//.test(f.type)) {
       b.setAttribute('data-dur', dur());
       b.innerHTML = '<video src="' + URL.createObjectURL(f) + '" muted></video>' + playBtnHTML();
-    } else if (pickKind === 'audio' || /^audio\//.test(f.type)) {
+    } else if (isAudioFile) {
       b.classList.add('is-audio');
       b.innerHTML = '<svg class="thumb-audio"><use href="#i-audio"/></svg>' +
         '<span class="thumb-name">' + (f.name.length > 12 ? f.name.slice(0, 12) + '…' : f.name) + '</span>';
