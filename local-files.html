@@ -2359,8 +2359,41 @@ table.tp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .cm-chip.is-img .ci { color: #12b3a8; }
 .cm-chip.is-doc .ci { color:var(--primary); }
 .cm-chip.is-md .ci { color: #7c5cff; }
+.cm-chip.is-audio .ci { color: #f59e0b; }
+.cm-chip.is-video .ci { color: #ec4899; }
 .cm-chip.is-ref .ci { color:var(--text-1); }
 .cm-file { display: none; }
+
+/* ---- 附件类型菜单（图片/文档/音频/视频）---- */
+/* 附件类型菜单：定位由 JS 按回形针按钮的实际位置计算
+   （left/bottom 内联设置），确保菜单紧贴按钮上方而非输入框上边缘 */
+.attach-menu {
+  position: absolute;
+  z-index: 60; display: flex; flex-direction: column;
+  min-width: 132px; padding: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+.attach-menu[hidden] { display: none; }
+.attach-opt {
+  display: flex; align-items: center; gap: 9px;
+  height: 34px; padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-1); text-align: left;
+  background: none; border: none; cursor: pointer;
+}
+.attach-opt svg { width: 17px; height: 17px; color: var(--text-2); }
+.attach-opt:hover { background: var(--bg-input); }
+.attach-opt:hover svg { color: var(--primary); }
+
+/* 灰置态：群聊未选模型时 */
+.composer-bar .icon-btn.is-disabled {
+  opacity: .38; cursor: not-allowed;
+}
+.composer-bar .icon-btn.is-disabled:hover { background: none; }
+.composer-bar .icon-btn.is-disabled svg { color: var(--text-4); }
 
 /* ---- 悬停文件 chip 的黑色预览卡（实机截图取证：图片带缩略图，非图片仅文件名+大小）---- */
 .cm-preview {
@@ -5983,6 +6016,19 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         stroke-width="1.7" stroke-linecap="round"/>
 </symbol>
 
+<!-- ============ 附件类型（图片 / 文档 / 音频 / 视频） ============ -->
+<symbol id="i-audio" viewBox="0 0 24 24">
+  <path d="M9.4 18.2V6.4a1 1 0 0 1 .8-1l7-1.5a1 1 0 0 1 1.2 1v11.4" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="6.9" cy="18.2" rx="2.5" ry="1.9" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <ellipse cx="15.9" cy="16.3" rx="2.5" ry="1.9" fill="none" stroke="currentColor" stroke-width="1.8"/>
+</symbol>
+<symbol id="i-video" viewBox="0 0 24 24">
+  <rect x="3.4" y="6.2" width="12.4" height="11.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <path d="m15.8 10.4 3.9-2.1a.7.7 0 0 1 1 .6v6.2a.7.7 0 0 1-1 .6l-3.9-2.1z" fill="none"
+        stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+</symbol>
+
 <!-- ============ 角色库（对话页 / 添加角色 / 角色库） ============ -->
 <symbol id="i-role-bot" viewBox="0 0 24 24">
   <rect x="4.4" y="7.6" width="15.2" height="11.2" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.85"/>
@@ -8252,7 +8298,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     { id: 'bing', name: 'Bing', ico: 'i-net-bing' },
     { id: 'baidu', name: 'Baidu', ico: 'i-net-baidu' }
   ];
-  var KIND_ICO = { img: 'i-image', md: 'i-note', doc: 'i-doc' };
+  var KIND_ICO = { img: 'i-image', md: 'i-note', doc: 'i-doc', audio: 'i-audio', video: 'i-video' };
 
   // 快捷短语（演示数据：两条 + 末尾「添加短语…」）
   var PH_LONG = '产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2产品测试2';
@@ -8268,6 +8314,8 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     var m = /\.([a-z0-9]+)$/i.exec(name);
     var ext = m ? m[1].toLowerCase() : '';
     if (/^(png|jpe?g|gif|webp|bmp|svg|avif)$/.test(ext)) return 'img';
+    if (/^(mp3|wav|ogg|aac|flac|m4a|opus|wma|aiff?)$/.test(ext)) return 'audio';
+    if (/^(mp4|mov|avi|mkv|webm|flv|wmv|m4v|3gp|ts)$/.test(ext)) return 'video';
     if (ext === 'md' || ext === 'markdown') return 'md';
     return 'doc';
   }
@@ -8317,16 +8365,126 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       paintAt();
     });
 
-    /* ---- 附件：真实文件选择器 ---- */
+    /* ---- 附件：类型菜单 + 真实文件选择器 ---- */
     var picker = document.createElement('input');
     picker.type = 'file';
     picker.multiple = true;
     picker.className = 'cm-file';
-    picker.accept = 'image/*,.doc,.docx,.md,.pdf,.txt,.xls,.xlsx,.ppt,.pptx';
     box.appendChild(picker);
-    /* 回形针 → 打开真实文件选择器（此前漏绑，点击无反应） */
+
+    /* 四类附件各自的 accept；音视频为本次新增 */
+    var ATTACH_KINDS = [
+      { k: 'img',   label: '图片', ico: 'i-image',
+        accept: 'image/*' },
+      { k: 'doc',   label: '文档', ico: 'i-doc',
+        accept: '.doc,.docx,.md,.pdf,.txt,.xls,.xlsx,.ppt,.pptx,.csv' },
+      { k: 'audio', label: '音频', ico: 'i-audio',
+        accept: 'audio/*' },
+      { k: 'video', label: '视频', ico: 'i-video',
+        accept: 'video/*' }
+    ];
+
+    /* 附件菜单：挂在输入框内，回形针下方弹出 */
+    var menu = document.createElement('div');
+    menu.className = 'attach-menu';
+    menu.setAttribute('role', 'menu');
+    menu.hidden = true;
+    menu.innerHTML = ATTACH_KINDS.map(function (t) {
+      return '<button type="button" class="attach-opt" role="menuitem" data-kind="' + t.k + '">' +
+        '<svg><use href="#' + t.ico + '"/></svg><span>' + t.label + '</span></button>';
+    }).join('');
+    box.appendChild(menu);
+
     var attachBtn = bar.querySelector('[data-act="attach"]');
-    if (attachBtn) attachBtn.addEventListener('click', function () { picker.click(); });
+
+    /* 群聊页规则：未选择模型前，上传附件按钮灰置不可点。
+       判定依据：#modelPick 带 is-add 类（首页/对话页默认已选模型，无此类） */
+    /* 是否已选中模型：
+       - 群聊页（多选）：#modelPick 恒为「添加模型」（is-add 永不移除，产品口径），
+         已选模型体现在输入框上方的胶囊 #gmPicks 里，故以「是否存在胶囊」判定。
+       - 首页 / 对话页（单选）：默认即已选模型，无灰置。 */
+    function modelChosen() {
+      var mp = document.getElementById('modelPick');
+      if (!mp) return true;                        // 无模型选择器的页面视为已选
+      if (!mp.classList.contains('is-add')) return true;   // 单选页：默认已选
+      // 群聊页：看胶囊区是否有已选模型
+      var gm = document.getElementById('gmPicks');
+      if (gm) return !!gm.querySelector('.gm-pick, .gm-chip, [data-gm]');
+      // 兜底：没有胶囊容器时按「添加模型」文案判定
+      var nm = document.getElementById('modelName');
+      return !!nm && !/^添加模型$/.test((nm.textContent || '').trim());
+    }
+    function syncAttachState() {
+      var ok = modelChosen();
+      if (!attachBtn) return;
+      attachBtn.classList.toggle('is-disabled', !ok);
+      attachBtn.setAttribute('aria-disabled', ok ? 'false' : 'true');
+      attachBtn.title = ok ? '上传附件' : '请先选择模型后再上传附件';
+      if (!ok) { menu.hidden = true; }
+    }
+
+    /* 菜单定位：以回形针按钮为基准，让菜单紧贴按钮上方（而非输入框上边缘）。
+       .composer 为 position:relative，故用按钮相对 composer 的偏移计算。 */
+    function placeMenu() {
+      if (!attachBtn || !box) return;
+      var br = attachBtn.getBoundingClientRect();
+      var cr = box.getBoundingClientRect();
+      // 水平：与按钮左对齐；垂直：菜单底边贴按钮顶边，留 6px 间距
+      menu.style.left = Math.max(0, Math.round(br.left - cr.left)) + 'px';
+      menu.style.bottom = Math.round(cr.bottom - br.top + 6) + 'px';
+      menu.style.top = 'auto';
+    }
+
+    if (attachBtn) {
+      attachBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!modelChosen()) {
+          toast('请先选择模型，再上传附件');
+          return;
+        }
+        if (menu.hidden) {
+          placeMenu();
+          menu.hidden = false;
+        } else {
+          menu.hidden = true;
+        }
+      });
+    }
+
+    /* 选择类型 → 打开对应 accept 的文件选择器 */
+    menu.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.attach-opt') : null;
+      if (!b) return;
+      var t = null;
+      for (var i = 0; i < ATTACH_KINDS.length; i++) {
+        if (ATTACH_KINDS[i].k === b.getAttribute('data-kind')) { t = ATTACH_KINDS[i]; break; }
+      }
+      if (!t) return;
+      picker.accept = t.accept;
+      picker.__kind = t.k;
+      menu.hidden = true;
+      picker.click();
+    });
+
+    /* 点击空白处收起菜单 */
+    document.addEventListener('click', function (e) {
+      if (!box.contains(e.target)) menu.hidden = true;
+    });
+
+    /* 模型选择变化时同步灰置态：
+       - #modelPick 的 class（单选页切换）
+       - #gmPicks 的子树（群聊页选/删模型后胶囊增减，is-add 恒定不变） */
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(syncAttachState);
+      var mp = document.getElementById('modelPick');
+      if (mp) {
+        mo.observe(mp, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+      }
+      var gm = document.getElementById('gmPicks');
+      if (gm) mo.observe(gm, { childList: true, subtree: true });
+    }
+    syncAttachState();
+
     function fmtSize(n) {
       if (n == null) return '';
       if (n < 1024) return n + ' B';
@@ -9315,7 +9473,7 @@ window.CM_TIPS = {
   });
 })();
 
-// 首页：选择模型弹窗
+// 首页 / 对话页：选择模型弹窗（结构：.mp-ico + #modelName + 下拉箭头）
 (function () {
   var pick = document.getElementById('modelPick');
   if (!pick || !window.modelPicker) return;
