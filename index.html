@@ -2690,6 +2690,7 @@ html[data-theme="dark"] .mb-vip { color: #fcd34d; border-color: #8a6d1f; }
 }
 .mm-mask.is-open { display: flex; }
 .mm-card {
+  position: relative;
   width: 700px; height: min(623px, 86vh);
   display: flex; flex-direction: column;
   padding-bottom: 18px;
@@ -5656,32 +5657,82 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 /* ---- 多选弹窗：行内「角色」控件 ---- */
 .mm-item[role="button"] { cursor: pointer; }
 
-/* 12/23 自动模式分组（参考 APP「选择模型」弹窗）：位于按量付费列表顶部，
-   三种策略不是具体模型，用描边图标 + 副标题说明与常规模型行区分 */
-.mm-auto-group { padding-bottom: 2px; }
-.mm-auto-group .mm-ghead { color:var(--text-2); }
-.mm-item.mm-auto { height: 46px; }
+/* 12/23 第 2 轮：自动只占一行（不再是可展开分组）。
+   行左侧「自动」，右侧是当前策略切换器，点击弹出策略浮层。 */
+.mm-item.mm-auto { height: 44px; padding-right: 10px; }
+/* 12/23 第 3 轮：对齐修复。
+   自动行包在 .mm-group > .mm-list 内，缩进由容器提供，
+   因此图标只需与 .mm-logo 相同的 29×29，不再额外加 margin（否则会重复缩进 11px）。 */
 .mm-auto-ico {
+  width: 29px; height: 29px;
+  flex-shrink: 0;
   display: grid; place-items: center;
   border-radius: 50%;
   background: var(--primary-plain);
   color: var(--primary);
-  overflow: visible;
+  overflow: hidden;
 }
 .mm-auto-ico svg { width: 16px; height: 16px; }
-.mm-auto-desc {
-  font-size: 11px; color:var(--text-4);
+/* 中间文字撑满，把切换器推到行右侧 */
+.mm-item.mm-auto .mm-mid { flex: 1; min-width: 0; }
+.mm-item.mm-auto .mm-txt { flex: 0 1 auto; }
+.mm-auto-group { padding-bottom: 2px; }
+.mm-auto-group .mm-ghead { color:var(--text-2); }
+/* 右侧策略切换器（span 承载，避免 button 嵌套 button 被浏览器拆解导致换行） */
+.mm-auto-switch {
+  display: inline-flex; align-items: center; gap: 5px;
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+  height: 26px; padding: 0 9px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.mm-auto-switch:hover { background: var(--primary-plain); color: var(--primary); }
+.mm-auto-chev { width: 12px; height: 12px; color: var(--text-3); }
+.mm-auto-cur { font-weight: 500; }
+/* 策略浮层 */
+.mm-auto-menu {
+  position: absolute; z-index: 6;
+  width: 196px; padding: 5px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  box-shadow: 0 8px 26px rgba(23,58,110,.16), 0 0 0 1px var(--border);
+}
+.mm-auto-opt {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 7px 9px;
+  border-radius: 7px; text-align: left;
+  color: var(--text-1);
+  transition: background .14s;
+}
+.mm-auto-opt:hover { background: var(--bg-input); }
+.mm-auto-opt.is-on { background: var(--primary-plain); }
+.mm-auto-opt-ico {
+  width: 24px; height: 24px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-3);
+}
+.mm-auto-opt.is-on .mm-auto-opt-ico { color: var(--primary); }
+.mm-auto-opt-ico svg { width: 14px; height: 14px; }
+.mm-auto-opt-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mm-auto-opt-txt b { font-size: 12.5px; font-weight: 600; }
+.mm-auto-opt-txt i {
+  font-style: normal; font-size: 10.5px; color:var(--text-4);
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  flex: 1; min-width: 0;
 }
-.mm-item.mm-auto:hover .mm-auto-desc { color:var(--text-3); }
+.mm-auto-opt.is-on .mm-auto-opt-txt i { color: var(--text-3); }
+.mm-item.mm-auto:hover .mm-auto-ico { background: var(--primary-plain); }
 .mm-item.mm-auto.is-current .mm-auto-ico,
-.mm-item.mm-auto.is-checked .mm-auto-ico {
-  background: var(--primary-btn);
-  color: #fff;
-}
-.mm-item.mm-auto.is-current .mm-auto-desc { color:var(--text-2); }
+.mm-item.mm-auto.is-checked .mm-auto-ico { background: var(--primary-btn); color: #fff; }
 html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
+html[data-theme="dark"] .mm-auto-opt-ico { background: rgba(255,255,255,.06); }
 .mm-card.is-multi .mm-list { padding-right: 22px; }
 .mm-role {
   display: inline-flex; align-items: center; gap: 5px;
@@ -7676,45 +7727,87 @@ html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
     { id: 'auto-reliable', name: '成功率优先', ico: 'i-auto-reliable', desc: '优先调用成功率最高的模型' },
     { id: 'auto-premium', name: '价格最高', ico: 'i-auto-premium', desc: '优先调用单价最高的模型' }
   ];
+  /* 对外统一显示为「自动」：具体策略只在该行的右侧切换器里出现 */
+  var AUTO_LABEL = '自动';
+  var autoMode = AUTO_MODES[1];   // 默认策略：成功率优先
   function isAuto(name) {
-    return AUTO_MODES.some(function (m) { return m.id === name || m.name === name; });
+    return name === AUTO_LABEL || AUTO_MODES.some(function (m) { return m.id === name || m.name === name; });
   }
-  /* 自动模式分组：仅在「按量付费」tab 顶部出现（免费体验 / TokenPlan 是具体额度，不适用自动路由） */
-  function autoGroupHTML() {
-    var html = '<div class="mm-group mm-auto-group">' +
-      '<div class="mm-ghead"><svg><use href="#i-chev-down"/></svg><span>自动</span></div>' +
-      '<div class="mm-list">';
+  function autoModeOf(name) {
+    for (var i = 0; i < AUTO_MODES.length; i++) {
+      if (AUTO_MODES[i].name === name || AUTO_MODES[i].id === name) return AUTO_MODES[i];
+    }
+    return null;
+  }
+  /* 12/23 第 2 轮：自动只占一行，不再是可展开分组。
+     行左侧固定「自动」，右侧是当前策略（点击弹出策略切换器）。 */
+  function autoRowHTML() {
+    var on = mode === 'multi' ? picked.some(function (p) { return isAuto(p[0]); }) : isAuto(cur);
+    var tag = mode === 'multi' ? 'div' : 'button';
+    /* 包在 .mm-group > .mm-list 里，与下方服务商分组共用同一套缩进，
+       这样「自动」才能和模型名左对齐（实测差值 0）。 */
+    return '<div class="mm-group mm-auto-group"><div class="mm-list">' +
+      '<' + tag + ' class="mm-item mm-auto' + (on ? (mode === 'multi' ? ' is-checked' : ' is-current') : '') + '"' +
+      ' data-val="' + AUTO_LABEL + '" data-ico="i-auto-reliable" data-auto="1"' +
+      (mode === 'multi' ? ' role="button" tabindex="0"' : '') + '>' +
+      (mode === 'multi' ? '<span class="mm-check"><svg><use href="#i-check"/></svg></span>' : '') +
+      '<span class="mm-logo mm-auto-ico"><svg><use href="#i-auto-reliable"/></svg></span>' +
+      '<span class="mm-mid"><span class="mm-txt">' + AUTO_LABEL + '</span></span>' +
+      '<span class="mm-auto-switch" data-auto-switch="1" role="button" tabindex="0" title="切换自动模式">' +
+        '<span class="mm-auto-cur">' + autoMode.name + '</span>' +
+        '<svg class="mm-auto-chev"><use href="#i-chev-down"/></svg>' +
+      '</span>' +
+      '</' + tag + '></div></div>';
+  }
+  /* 策略切换浮层：三个策略纵向排列，当前项高亮 */
+  function autoMenuHTML() {
+    var html = '<div class="mm-auto-menu" id="mmAutoMenu" hidden>';
     AUTO_MODES.forEach(function (m) {
-      var on = mode === 'multi' ? isPicked(m.name) : (cur === m.name);
-      var tag = mode === 'multi' ? 'div' : 'button';
-      html += '<' + tag + ' class="mm-item mm-auto' + (on ? (mode === 'multi' ? ' is-checked' : ' is-current') : '') + '"' +
-        ' data-val="' + m.name + '" data-ico="' + m.ico + '" data-auto="1"' +
-        (mode === 'multi' ? ' role="button" tabindex="0"' : '') + '>' +
-        (mode === 'multi' ? '<span class="mm-check"><svg><use href="#i-check"/></svg></span>' : '') +
-        '<span class="mm-logo mm-auto-ico"><svg><use href="#' + m.ico + '"/></svg></span>' +
-        '<span class="mm-mid"><span class="mm-txt">' + m.name + '</span>' +
-        '<span class="mm-auto-desc">' + m.desc + '</span></span>' +
-        '</' + tag + '>';
+      html += '<button type="button" class="mm-auto-opt' +
+        (m.name === autoMode.name ? ' is-on' : '') + '" data-auto-opt="' + m.name + '">' +
+        '<span class="mm-auto-opt-ico"><svg><use href="#' + m.ico + '"/></svg></span>' +
+        '<span class="mm-auto-opt-txt"><b>' + m.name + '</b><i>' + m.desc + '</i></span>' +
+        '</button>';
     });
-    html += '</div></div>';
-    return html;
+    return html + '</div>';
+  }
+
+  /* 策略切换浮层定位：挂到 .mm-card（非滚动容器）避免被裁切，
+     贴在切换器下方、右对齐 */
+  function positionAutoMenu(anchor, menu) {
+    var host = menu.parentNode || document.querySelector('.mm-card');
+    var r = anchor.getBoundingClientRect();
+    var br = host.getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom - br.top + 6) + 'px';
+    var w = menu.offsetWidth || 196;
+    var left = r.right - br.left - w;
+    menu.style.left = Math.round(Math.max(6, left)) + 'px';
+  }
+
+  /* 选中自动：单选直接回调「自动」并关闭；多选记为「自动」 */
+  function applyAuto(m) {
+    if (mode === 'multi') {
+      var idx = -1;
+      for (var i = 0; i < picked.length; i++) if (isAuto(picked[i][0])) idx = i;
+      if (idx >= 0) picked[idx] = [AUTO_LABEL, m.ico, roleMap[AUTO_LABEL] || '默认角色', tab, ''];
+      syncFoot();
+      return;
+    }
+    cur = AUTO_LABEL;
+    lastSrc[AUTO_LABEL] = tab;
+    if (typeof onPick === 'function') onPick(AUTO_LABEL, m.ico, true);
+    close();
   }
 
   function render(q) {
     if (tab === 'plan') { renderPlans(q); return; }
     q = (q || '').trim().toLowerCase();
     var html = '';
-    /* 按量付费 tab 顶部插入「自动」分组（搜索时按策略名过滤） */
-    if (tab === 'pay') {
-      var autoHit = AUTO_MODES.filter(function (m) {
-        return !q || m.name.toLowerCase().indexOf(q) >= 0;
-      });
-      if (autoHit.length) {
-        var keep = AUTO_MODES;
-        AUTO_MODES = autoHit;
-        html += autoGroupHTML();
-        AUTO_MODES = keep;
-      }
+    /* 自动模式白名单见 autoPage()（仅首页 / 对话页） */
+    if (tab === 'pay' && autoPage()) {
+      var autoHit = !q || AUTO_LABEL.indexOf(q) >= 0 ||
+        AUTO_MODES.some(function (m) { return m.name.toLowerCase().indexOf(q) >= 0; });
+      if (autoHit) html += autoRowHTML();
     }
     data.forEach(function (grp) {
       var list = grp.items.filter(function (it) {
@@ -7727,14 +7820,39 @@ html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
         '<div class="mm-ghead"><svg><use href="#i-chev-down"/></svg><span>' + grp.g + '</span></div>' +
         '<div class="mm-list">' + list.map(function (it) { return itemHTML(it); }).join('') + '</div></div>';
     });
-    body.innerHTML = html || '<div class="mm-empty">' +
-      (tab === 'free' ? '暂无可体验的免费模型' : '没有找到匹配的模型') + '</div>';
+    body.innerHTML = html ||
+      '<div class="mm-empty">' + (tab === 'free' ? '暂无可体验的免费模型' : '没有找到匹配的模型') + '</div>';
+    /* 策略浮层挂在 .mm-card 上（非滚动容器），避免被滚动区裁切。
+       仅在支持自动模式的页面挂载，其它模块不产生多余 DOM。 */
+    var card = document.querySelector('.mm-card');
+    var old = document.getElementById('mmAutoMenu');
+    var wasOpen = old ? !old.hidden : false;
+    if (old) old.remove();
+    if (card && tab === 'pay' && autoPage()) {
+      card.insertAdjacentHTML('beforeend', autoMenuHTML());
+      var nm = document.getElementById('mmAutoMenu');
+      if (nm) {
+        nm.hidden = !wasOpen;
+        if (wasOpen) {
+          var sw = body.querySelector('.mm-auto-switch');
+          if (sw) positionAutoMenu(sw, nm);
+        }
+      }
+    }
   }
 
   /* 11/24：群聊 / 翻译菜单的「选择模型」弹窗只保留「按量付费」，
      去掉「按量付费 / 免费体验」切换 tab；其它页面保持不变。
      12/22：文本与群聊弹窗新增 TokenPlan tab（可在生效中套餐里选模型）。
      页面标识由 build.py 注入到 body[data-page]，预览页从生成页复制会自动继承。 */
+  /* 12/23 需求：自动模式（经济优先 / 成功率优先 / 价格最高）仅在
+     「首页 index」「对话页 chat」的按量付费 tab 提供。
+     翻译、群聊、绘画、视频等其它模块的选择模型弹窗一律不新增。
+     判断走 body[data-page]（由 build.py 注入），与 onlyPayPage / planPage 同一套机制。 */
+  function autoPage() {
+    var p = document.body.getAttribute('data-page') || '';
+    return p === 'index' || p === 'chat';
+  }
   function onlyPayPage() {
     var p = document.body.getAttribute('data-page') || '';
     return p === 'group' || p === 'translate';
@@ -7801,6 +7919,9 @@ html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
     roleMap = {};
     picked.forEach(function (p) { roleMap[p[0]] = p[2] || '默认角色'; });
     cur = cfg.current || '';
+    /* 兜底：非首页/对话页不提供自动模式，若初始值传入了「自动」（例如从其它入口带过来），
+       回落为空，避免出现一个列表里没有、却显示为选中态的幽灵项。 */
+    if (isAuto(cur) && !autoPage()) cur = '';
     onPick = cfg.onPick || null;
     onConfirm = cfg.onConfirm || null;
     onUpgrade = cfg.onUpgrade || null;
@@ -7836,7 +7957,12 @@ html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
     setTimeout(function () { if (input) input.focus(); }, 40);
   }
 
-  function close() { mask.classList.remove('is-open'); closeRolePop(); }
+  function close() {
+    mask.classList.remove('is-open');
+    closeRolePop();
+    var am = document.getElementById('mmAutoMenu');
+    if (am) am.hidden = true;
+  }
 
   /* ---- 多选：每个模型的角色选择浮层 ---- */
   var mrpMask = document.getElementById('mrpMask');
@@ -7936,7 +8062,44 @@ html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
   });
   if (input) input.addEventListener('input', function () { render(input.value); });
 
+  /* 策略浮层挂在 .mm-card 上（不在 #mmBody 内），因此用 document 级监听捕获其点击 */
+  document.addEventListener('click', function (e) {
+    var opt = e.target.closest('[data-auto-opt]');
+    if (!opt) return;
+    e.stopPropagation();
+    var m = autoModeOf(opt.getAttribute('data-auto-opt'));
+    var menu2 = document.getElementById('mmAutoMenu');
+    if (menu2) menu2.hidden = true;
+    if (!m) return;
+    autoMode = m;
+    var curEl = body.querySelector('.mm-auto-cur');
+    if (curEl) curEl.textContent = m.name;
+    /* 已选中自动时，切策略即时生效 */
+    if (mode === 'multi' ? picked.some(function (p) { return isAuto(p[0]); }) : isAuto(cur)) {
+      applyAuto(m);
+    } else {
+      render(input ? input.value : '');
+    }
+  });
+
   body.addEventListener('click', function (e) {
+    /* 12/23 第 2 轮：自动行右侧的策略切换器。
+       点它只切策略、不选中该行；选中由整行点击完成。 */
+    var sw = e.target.closest('[data-auto-switch]');
+    if (sw) {
+      e.stopPropagation();
+      var menu = document.getElementById('mmAutoMenu');
+      if (!menu) return;
+      var willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      if (willOpen) positionAutoMenu(sw, menu);
+      return;
+    }
+    /* 点浮层外任意处收起（浮层自身的点击由 document 监听处理） */
+    if (!e.target.closest('#mmAutoMenu')) {
+      var mn = document.getElementById('mmAutoMenu');
+      if (mn && !mn.hidden) mn.hidden = true;
+    }
     // 12/22：TokenPlan 套餐头 → 折叠/展开
     var phead = e.target.closest('[data-plan-head]');
     if (phead) {
@@ -7963,6 +8126,24 @@ html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
     var ico = it.getAttribute('data-ico');
     var pid = it.getAttribute('data-plan') || '';
 
+    /* 自动行：整行点击 = 选中「自动」（多选模式下与具体模型互斥） */
+    if (it.hasAttribute('data-auto')) {
+      if (mode === 'multi') {
+        if (picked.some(function (p) { return isAuto(p[0]); })) {
+          picked = picked.filter(function (p) { return !isAuto(p[0]); });
+          render(input ? input.value : ''); syncFoot(); return;
+        }
+        if (picked.length) { toast('自动模式不能与具体模型同时选择，请先取消已选模型'); return; }
+        if (picked.length >= max) {
+          toast(member ? '会员最多选择 4 个模型' : '非会员最多选择 2 个模型，开通会员可选 4 个');
+          return;
+        }
+        picked.push([AUTO_LABEL, autoMode.ico, roleMap[AUTO_LABEL] || '默认角色', tab, '']);
+        render(input ? input.value : ''); syncFoot(); return;
+      }
+      applyAuto(autoMode);
+      return;
+    }
     if (mode === 'multi') {
       var wasAuto = it.hasAttribute('data-auto');
       if (isPicked(name)) {
@@ -9906,10 +10087,10 @@ window.CM_TIPS = {
   pick.addEventListener('click', function () {
     window.modelPicker.open({
       current: nameEl ? nameEl.textContent : '',
-      onPick: function (name, ico) {
+      onPick: function (name, ico, isAutoMode) {
         if (nameEl) nameEl.textContent = name;
         var slot = pick.querySelector('.mp-ico');
-        if (slot) slot.innerHTML = '<svg><use href="#i-mk-' + ico + '"/></svg>';
+        if (slot) slot.innerHTML = '<svg><use href="#' + (isAutoMode ? ico : 'i-mk-' + ico) + '"/></svg>';
         toast('已切换模型：' + name);
       }
     });
@@ -10828,11 +11009,11 @@ function toast(msg, ok) {
   var picks = [];
   var isMember = false;
 
-  function setPill(name, ico) {
+  function setPill(name, ico, isAutoMode) {
     curModel = name;
     if (modelName) modelName.textContent = name;
     var slot = modelPick && modelPick.querySelector('.mp-ico');
-    if (slot) slot.innerHTML = '<svg><use href="#i-mk-' + ico + '"/></svg>';
+    if (slot) slot.innerHTML = '<svg><use href="#' + (isAutoMode ? ico : 'i-mk-' + ico) + '"/></svg>';
   }
 
   function paintPick() {
@@ -10877,7 +11058,7 @@ function toast(msg, ok) {
       if (isMulti) { openMultiPicker(); return; }
       window.modelPicker.open({
         current: curModel,
-        onPick: function (name, ico) { setPill(name, ico); toast('已切换模型：' + name); }
+        onPick: function (name, ico, isAutoMode) { setPill(name, ico, isAutoMode); toast('已切换模型：' + name); }
       });
     });
   }
@@ -11365,6 +11546,22 @@ function toast(msg, ok) {
       openMenu(btn, key);
     });
   });
+  /* 12/23：图像模型按服务商分组（对齐视频生成弹窗的组织方式）。
+     真机归属：Qwen / Flux → 阿里云百炼；Seedream → Volcengine；GPT-Image → OpenAI。
+     第 4 项为徽章 + 免费额度（free 徽章 + 额度 → 进入「免费体验」tab）。 */
+  var IMG_MODELS = [
+    { g: '阿里云百炼', items: [
+      ['Qwen image 2.0', 'ai', ['vip', 'new', 'free'], { left: 18, total: 50, reset: 'once', unit: 'image' }],
+      ['Flux 1.1 Pro', 'ai', ['new', 'free'], { left: 320000, total: 1000000, reset: 'once' }]
+    ] },
+    { g: 'Volcengine', items: [
+      ['Seedream 4.0', 'ai', ['free'], { left: 120, total: 200, reset: 'month', unit: 'image' }],
+      ['Seedream 5.0 Pro', 'ai', ['new', 'free'], { left: 0, total: 30, reset: 'once', unit: 'image' }]
+    ] },
+    { g: 'OpenAI', items: [
+      ['GPT-Image 1.5', 'gpt', ['free'], { left: 45000, total: 200000, reset: 'month' }]
+    ] }
+  ];
   if (modelBtn) {
     modelBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -11372,15 +11569,7 @@ function toast(msg, ok) {
       window.modelPicker.open({
         current: curModel,
         kind: 'image',
-        /* 图片生成模型：存在「按张计费」与「按 token 计费」两类（第 BI 轮）。
-           q.unit='image' → 张；缺省 → tokens。free 徽章 + 额度数据 = 进入「免费体验」tab 展示。 */
-        groups: [{ g: '图像模型', items: [
-          ['Qwen image 2.0', 'ai', ['vip', 'new', 'free'], { left: 18, total: 50, reset: 'once', unit: 'image' }],
-          ['Seedream 4.0', 'ai', ['free'], { left: 120, total: 200, reset: 'month', unit: 'image' }],
-          ['Flux 1.1 Pro', 'ai', ['new', 'free'], { left: 320000, total: 1000000, reset: 'once' }],
-          ['GPT-Image 1.5', 'gpt', ['free'], { left: 45000, total: 200000, reset: 'month' }],
-          ['Seedream 5.0 Pro', 'ai', ['new', 'free'], { left: 0, total: 30, reset: 'once', unit: 'image' }]
-        ] }],
+        groups: IMG_MODELS,
         onPick: function (name, ico) {
           curModel = name;
           if (modelName) modelName.textContent = name;
