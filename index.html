@@ -781,37 +781,68 @@ svg { display: block; flex-shrink: 0; }
 .lang-empty { padding: 12px 8px; font-size: 12px; color: var(--text-4); text-align: center; }
 
 /* ===================== 工具箱 ===================== */
-.toolbox { flex: 1; overflow-y: auto; padding: 18px 26px 30px; }
+.toolbox { flex: 1; overflow-y: auto; padding: 20px 26px 34px; }
+
+/* ---------- 搜索框（含清除按钮） ---------- */
+.tb-search-wrap {
+  position: relative; margin-left: auto; flex-shrink: 0;
+  width: 208px; height: 32px;
+}
 .tb-search {
-  margin-left: auto; width: 200px; height: 32px; flex-shrink: 0;
+  width: 100%; height: 100%;
   border-radius: 999px; border: 1px solid var(--border);
-  background:var(--bg-card); padding: 0 14px 0 32px;
-  font-size: 12.5px; outline: none; color: var(--text-1);
+  background:var(--bg-card); padding: 0 34px 0 33px;
+  font-family: inherit; font-size: 12.5px; outline: none; color: var(--text-1);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 12px center;
-  transition: border-color .15s, box-shadow .15s;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
+.tb-search:hover { border-color: var(--border-strong); }
 .tb-search:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .tb-search::placeholder { color: var(--text-4); }
+/* 清除按钮：仅有输入时显示；主色圆底 + 白色叉号 */
+.tb-search-clear {
+  position: absolute; right: 6px; top: 50%;
+  width: 20px; height: 20px; margin-top: -10px;
+  display: none; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  cursor: pointer; padding: 0;
+  transition: background-color .15s, transform .15s;
+}
+.tb-search-wrap.has-value .tb-search-clear { display: flex; }
+.tb-search-clear:hover { background: var(--primary-hover); transform: scale(1.08); }
+.tb-search-clear:active { transform: scale(.94); }
+.tb-search-clear svg { display: block; }
 
+/* ---------- Tab 栏 ---------- */
 .tb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .tb-card {
-  display: flex; align-items: center; gap: 11px;
-  padding: 13px 14px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 15px 16px;
   background:var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: all .15s;
+  border-radius: 12px;
+  transition: border-color .18s, box-shadow .18s, transform .18s;
 }
-.tb-card:hover { border-color: var(--primary-soft); box-shadow: 0 4px 16px rgba(22,119,255,.1); transform: translateY(-1px); }
+.tb-card:hover {
+  border-color: var(--primary-soft);
+  box-shadow: 0 6px 20px rgba(22,119,255,.10), 0 2px 6px rgba(22,119,255,.06);
+  transform: translateY(-2px);
+}
 .tb-card .tb-ico {
-  width: 38px; height: 38px; border-radius: 10px;
+  width: 40px; height: 40px; border-radius: 11px;
   display: grid; place-items: center; flex-shrink: 0;
   font-size: 15px;
+  box-shadow: 0 1px 3px rgba(23,58,110,.06);
 }
-.tb-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
-.tb-card p { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
-.tb-card .arr { color: var(--text-4); }
+.tb-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 3px; letter-spacing: .1px; }
+.tb-card p {
+  font-size: 11.5px; color: var(--text-3); line-height: 1.45;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tb-card .arr { color: var(--text-4); transition: color .18s, transform .18s; }
+.tb-card:hover .arr { color: var(--primary); transform: translateX(2px); }
 .tb-card .arr svg { width: 15px; height: 15px; }
 .tb-txt { flex: 1; min-width: 0; }
 
@@ -819,44 +850,82 @@ svg { display: block; flex-shrink: 0; }
 .tb-tabs {
   display: flex; align-items: center; gap: 2px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .tb-tab {
   position: relative;
-  display: flex; align-items: center; gap: 6px;
-  padding: 10px 14px 12px;
+  display: flex; align-items: center; gap: 7px;
+  padding: 11px 15px 13px;
   border: 0; background: transparent;
   font-family: inherit; font-size: 13.5px; font-weight: 500;
   color: var(--text-2); cursor: pointer; user-select: none;
   transition: color .15s;
 }
 .tb-tab em {
-  font-style: normal; font-size: 10.5px; font-weight: 500; line-height: 1.5;
-  color: var(--text-3); background: var(--bg-panel);
-  border-radius: 999px; padding: 1px 6px;
+  font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 1.6;
+  min-width: 18px; text-align: center;
+  color: var(--text-3); background: var(--bg-input);
+  border-radius: 999px; padding: 0 5px;
+  transition: color .15s, background-color .15s;
 }
 .tb-tab:hover { color: var(--text-1); }
+.tb-tab:hover em { background: var(--border-strong); }
 .tb-tab.is-on { color: var(--primary); font-weight: 600; }
 /* 12/23 用户口径：选中态徽标为实色主色底 + 白色数字（深色下换用更深品牌蓝保证白字可读） */
 .tb-tab.is-on em { color: #fff; background: var(--badge-on-bg); }
 .tb-tab.is-on::after {
-  content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px;
+  content: ""; position: absolute; left: 15px; right: 15px; bottom: -1px; height: 2px;
   background: var(--primary); border-radius: 2px 2px 0 0;
 }
 .tb-panel { display: none; }
-.tb-panel.is-on { display: block; }
+.tb-panel.is-on { display: block; animation: tbPanelIn .22s ease; }
+@keyframes tbPanelIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-panel.is-on { animation: none; }
+  .tb-card, .tb-search-clear, .tb-tab em { transition: none; }
+}
 /* 「全部」tab 内的分类小节标题 */
 .tb-sec {
-  display: flex; align-items: center; gap: 7px;
-  padding: 2px 4px 10px; margin-top: 6px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 2px 11px; margin-top: 18px;
 }
 .tb-sec:first-child { margin-top: 0; }
-.tb-sec i { width: 3px; height: 12px; border-radius: 2px; background: var(--primary); }
-.tb-sec span { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+.tb-sec i {
+  width: 3px; height: 12px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--primary), var(--primary-hover));
+}
+.tb-sec span { font-size: 12.5px; font-weight: 600; color: var(--text-1); letter-spacing: .2px; }
 .tb-sec em {
   font-style: normal; font-size: 11px; color: var(--text-3);
-  background: var(--bg-panel); border-radius: 4px; padding: 1px 5px;
+  background: var(--bg-input); border-radius: 4px; padding: 1px 6px;
 }
+/* 搜索无命中空态 */
+.tb-empty {
+  display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 56px 20px;
+  text-align: center;
+}
+.tb-empty.is-on { display: flex; }
+.tb-empty .te-ico {
+  width: 52px; height: 52px; border-radius: 16px;
+  display: grid; place-items: center;
+  background: var(--bg-input); color: var(--text-4);
+}
+.tb-empty .te-ico svg { width: 24px; height: 24px; }
+.tb-empty .te-title { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.tb-empty .te-desc { font-size: 12px; color: var(--text-4); line-height: 1.6; }
+.tb-empty .te-clear {
+  margin-top: 2px; padding: 6px 14px;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--bg-card); color: var(--text-2);
+  font-family: inherit; font-size: 12px; cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.tb-empty .te-clear:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-plain); }
 
 /* ===================== token plan ===================== */
 .tp {
@@ -11124,6 +11193,8 @@ function toast(msg, ok) {
   function activate(key) {
     tabs.forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-tab') === key); });
     panels.forEach(function (p) { p.classList.toggle('is-on', p.getAttribute('data-panel') === key); });
+    /* 12/23 用户口径：搜索作用于当前 tab，切换 tab 后按新作用域重新过滤 */
+    applyFilter();
   }
   tabs.forEach(function (t) {
     t.addEventListener('click', function () {
@@ -11145,26 +11216,99 @@ function toast(msg, ok) {
 
   var search = document.querySelector('.tb-search');
   if (!search) return;
+  var wrap = search.closest('.tb-search-wrap');
+  var clearBtn = wrap ? wrap.querySelector('.tb-search-clear') : null;
   var allCards = Array.prototype.slice.call(document.querySelectorAll('.tb-card'));
-  search.addEventListener('input', function () {
-    var q = search.value.trim().toLowerCase();
-    /* 有关键字时切到「全部」，让命中项跨分类一屏可见；清空后停留在当前 tab */
-    if (q && !allPanel.classList.contains('is-on')) activate('all');
-    allCards.forEach(function (c) {
-      var hit = !q || c.textContent.toLowerCase().indexOf(q) >= 0;
-      c.style.display = hit ? '' : 'none';
-    });
-    /* 「全部」面板内：分类下无命中项时隐藏整节（小标题 + 网格） */
-    Array.prototype.forEach.call(allPanel.children, function (node, idx) {
-      if (!node.classList || !node.classList.contains('tb-sec')) return;
-      var grid = allPanel.children[idx + 1];
-      var alive = grid ? Array.prototype.filter.call(grid.querySelectorAll('.tb-card'), function (c) {
-        return c.style.display !== 'none';
-      }).length : 0;
-      node.style.display = alive ? '' : 'none';
-      if (grid) grid.style.display = alive ? '' : 'none';
-    });
+
+  /* 空态节点：每个面板内挂一个，无命中时显示 */
+  panels.forEach(function (p) {
+    var empty = document.createElement('div');
+    empty.className = 'tb-empty';
+    empty.innerHTML =
+      '<div class="te-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
+      '<circle cx="11" cy="11" r="6.8"/><path d="m16.1 16.1 4 4" stroke-linecap="round"/></svg></div>' +
+      '<div class="te-title">未找到匹配的工具</div>' +
+      '<div class="te-desc">换个关键词试试，或清空搜索查看全部</div>' +
+      '<button class="te-clear" type="button">清空搜索</button>';
+    empty.querySelector('.te-clear').addEventListener('click', function () { clearSearch(); });
+    p.appendChild(empty);
   });
+
+  function activeKey() {
+    var on = document.querySelector('.tb-tab.is-on');
+    return on ? on.getAttribute('data-tab') : 'all';
+  }
+
+  /* 12/23 用户口径：搜索只在当前 tab 范围内生效，不再跳回「全部」 */
+  function applyFilter() {
+    var q = search.value.trim().toLowerCase();
+    var key = activeKey();
+    var scope = key === 'all' ? allCards : Array.prototype.slice.call(
+      document.querySelectorAll('.tb-panel[data-panel="' + key + '"] .tb-card'));
+
+    if (wrap) wrap.classList.toggle('has-value', !!search.value);
+
+    allCards.forEach(function (c) { c.style.display = ''; });
+
+    if (!q) {
+      /* 无关键字：恢复全部节与小标题 */
+      if (allPanel) {
+        Array.prototype.forEach.call(allPanel.children, function (node) {
+          if (node.classList && (node.classList.contains('tb-sec') || node.classList.contains('tb-grid'))) {
+            node.style.display = '';
+          }
+        });
+      }
+      panels.forEach(function (p) {
+        var e = p.querySelector('.tb-empty');
+        if (e) e.classList.remove('is-on');
+      });
+      return;
+    }
+
+    scope.forEach(function (c) {
+      c.style.display = c.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+    });
+
+    /* 「全部」面板内：分类下无命中项时隐藏整节 */
+    if (key === 'all' && allPanel) {
+      Array.prototype.forEach.call(allPanel.children, function (node, idx) {
+        if (!node.classList || !node.classList.contains('tb-sec')) return;
+        var grid = allPanel.children[idx + 1];
+        var alive = grid ? Array.prototype.filter.call(grid.querySelectorAll('.tb-card'), function (c) {
+          return c.style.display !== 'none';
+        }).length : 0;
+        node.style.display = alive ? '' : 'none';
+        if (grid) grid.style.display = alive ? '' : 'none';
+      });
+    }
+
+    /* 当前面板内无任何命中 → 显示空态 */
+    var panel = document.querySelector('.tb-panel[data-panel="' + key + '"]');
+    if (panel) {
+      var visible = Array.prototype.filter.call(panel.querySelectorAll('.tb-card'), function (c) {
+        return c.style.display !== 'none';
+      }).length;
+      var emp = panel.querySelector('.tb-empty');
+      if (emp) emp.classList.toggle('is-on', visible === 0);
+      /* 非全部面板：有条目命中时确保网格可见 */
+      var grid = panel.querySelector('.tb-grid');
+      if (grid && key !== 'all') grid.style.display = visible ? '' : 'none';
+    }
+  }
+
+  function clearSearch() {
+    search.value = '';
+    if (wrap) wrap.classList.remove('has-value');
+    applyFilter();
+    search.focus();
+  }
+
+  search.addEventListener('input', applyFilter);
+  search.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && search.value) { e.preventDefault(); clearSearch(); }
+  });
+  if (clearBtn) clearBtn.addEventListener('click', clearSearch);
 })();
 
 // ---------------- 设置页 · 模型服务 操作弹窗 ----------------
