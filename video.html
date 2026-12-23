@@ -5655,6 +5655,33 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 
 /* ---- 多选弹窗：行内「角色」控件 ---- */
 .mm-item[role="button"] { cursor: pointer; }
+
+/* 12/23 自动模式分组（参考 APP「选择模型」弹窗）：位于按量付费列表顶部，
+   三种策略不是具体模型，用描边图标 + 副标题说明与常规模型行区分 */
+.mm-auto-group { padding-bottom: 2px; }
+.mm-auto-group .mm-ghead { color:var(--text-2); }
+.mm-item.mm-auto { height: 46px; }
+.mm-auto-ico {
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--primary-plain);
+  color: var(--primary);
+  overflow: visible;
+}
+.mm-auto-ico svg { width: 16px; height: 16px; }
+.mm-auto-desc {
+  font-size: 11px; color:var(--text-4);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  flex: 1; min-width: 0;
+}
+.mm-item.mm-auto:hover .mm-auto-desc { color:var(--text-3); }
+.mm-item.mm-auto.is-current .mm-auto-ico,
+.mm-item.mm-auto.is-checked .mm-auto-ico {
+  background: var(--primary-btn);
+  color: #fff;
+}
+.mm-item.mm-auto.is-current .mm-auto-desc { color:var(--text-2); }
+html[data-theme="dark"] .mm-auto-ico { background: rgba(22,119,255,.18); }
 .mm-card.is-multi .mm-list { padding-right: 22px; }
 .mm-role {
   display: inline-flex; align-items: center; gap: 5px;
@@ -6652,6 +6679,28 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   <path d="M7.4 20v-5.2h9.2V20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
 </symbol>
 
+<!-- 12/23 自动模式图标：经济优先 / 成功率优先 / 价格最高 -->
+<symbol id="i-auto-economy" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+  <path d="M8.4 9.6h7.2M8.4 12.4h7.2M12 9.6v6.8" fill="none" stroke="currentColor"
+        stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M9.2 16.4h5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</symbol>
+
+<symbol id="i-auto-reliable" viewBox="0 0 24 24">
+  <path d="M12 3.4 5 6.4v5.2c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6.4z"
+        fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="m8.9 12.2 2.2 2.2 4.2-4.6" fill="none" stroke="currentColor"
+        stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+
+<symbol id="i-auto-premium" viewBox="0 0 24 24">
+  <path d="m4.6 9.4 3.2-4h8.4l3.2 4L12 20.2z" fill="none" stroke="currentColor"
+        stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M4.6 9.4h14.8M9 9.4 12 20.2 15 9.4M7.8 5.4 9 9.4M16.2 5.4 15 9.4"
+        fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+</symbol>
+
 </defs>
 </svg>
 
@@ -7605,10 +7654,56 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     });
   }
 
+  /* 12/23 新增：自动模式（参考 APP「选择模型」弹窗）。
+     位于按量付费列表最上方、搜索框之下的独立分组「自动」，
+     提供三种策略：经济优先 / 成功率优先 / 价格最高。
+     三者不是具体模型，选中后由平台按策略自动路由，因此单独成组、
+     不带服务商 logo，用 is-auto 标记样式与常规模型行区分。 */
+  var AUTO_MODES = [
+    { id: 'auto-economy', name: '经济优先', ico: 'i-auto-economy', desc: '优先调用价格最低的模型' },
+    { id: 'auto-reliable', name: '成功率优先', ico: 'i-auto-reliable', desc: '优先调用成功率最高的模型' },
+    { id: 'auto-premium', name: '价格最高', ico: 'i-auto-premium', desc: '优先调用单价最高的模型' }
+  ];
+  function isAuto(name) {
+    return AUTO_MODES.some(function (m) { return m.id === name || m.name === name; });
+  }
+  /* 自动模式分组：仅在「按量付费」tab 顶部出现（免费体验 / TokenPlan 是具体额度，不适用自动路由） */
+  function autoGroupHTML() {
+    var html = '<div class="mm-group mm-auto-group">' +
+      '<div class="mm-ghead"><svg><use href="#i-chev-down"/></svg><span>自动</span></div>' +
+      '<div class="mm-list">';
+    AUTO_MODES.forEach(function (m) {
+      var on = mode === 'multi' ? isPicked(m.name) : (cur === m.name);
+      var tag = mode === 'multi' ? 'div' : 'button';
+      html += '<' + tag + ' class="mm-item mm-auto' + (on ? (mode === 'multi' ? ' is-checked' : ' is-current') : '') + '"' +
+        ' data-val="' + m.name + '" data-ico="' + m.ico + '" data-auto="1"' +
+        (mode === 'multi' ? ' role="button" tabindex="0"' : '') + '>' +
+        (mode === 'multi' ? '<span class="mm-check"><svg><use href="#i-check"/></svg></span>' : '') +
+        '<span class="mm-logo mm-auto-ico"><svg><use href="#' + m.ico + '"/></svg></span>' +
+        '<span class="mm-mid"><span class="mm-txt">' + m.name + '</span>' +
+        '<span class="mm-auto-desc">' + m.desc + '</span></span>' +
+        '</' + tag + '>';
+    });
+    html += '</div></div>';
+    return html;
+  }
+
   function render(q) {
     if (tab === 'plan') { renderPlans(q); return; }
     q = (q || '').trim().toLowerCase();
     var html = '';
+    /* 按量付费 tab 顶部插入「自动」分组（搜索时按策略名过滤） */
+    if (tab === 'pay') {
+      var autoHit = AUTO_MODES.filter(function (m) {
+        return !q || m.name.toLowerCase().indexOf(q) >= 0;
+      });
+      if (autoHit.length) {
+        var keep = AUTO_MODES;
+        AUTO_MODES = autoHit;
+        html += autoGroupHTML();
+        AUTO_MODES = keep;
+      }
+    }
     data.forEach(function (grp) {
       var list = grp.items.filter(function (it) {
         if (q && it[0].toLowerCase().indexOf(q) < 0) return false;
@@ -7857,11 +7952,21 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     var pid = it.getAttribute('data-plan') || '';
 
     if (mode === 'multi') {
+      var wasAuto = it.hasAttribute('data-auto');
       if (isPicked(name)) {
         picked = picked.filter(function (p) { return p[0] !== name; });
       } else {
         if (picked.length >= max) {
           toast(member ? '会员最多选择 4 个模型' : '非会员最多选择 2 个模型，开通会员可选 4 个');
+          return;
+        }
+        /* 自动模式与具体模型互斥：选自动 = 交给平台路由，不能再并列指定模型 */
+        if (wasAuto && picked.length) {
+          toast('自动模式不能与具体模型同时选择，请先取消已选模型');
+          return;
+        }
+        if (!wasAuto && picked.some(function (p) { return isAuto(p[0]); })) {
+          toast('已选择自动模式，请先取消自动模式再选择具体模型');
           return;
         }
         // [名称, 图标, 角色, 来源tab, 来源套餐id] —— 后两项供再次打开时定位到用户上次选择的模式
@@ -7877,7 +7982,9 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     lastPlan[name] = pid;
     body.querySelectorAll('.mm-item').forEach(function (n) { n.classList.remove('is-current'); });
     it.classList.add('is-current');
-    if (typeof onPick === 'function') onPick(cur, ico);
+    /* 自动模式：选中即由平台按策略路由，不绑定具体模型，
+       故不再回填模型名到弹窗标题，仅同步当前值并关闭。 */
+    if (typeof onPick === 'function') onPick(cur, ico, it.hasAttribute('data-auto'));
     close();
   });
 
