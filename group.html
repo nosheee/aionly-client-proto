@@ -195,6 +195,11 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* 兜底：声明 color-scheme: light，避免客户端 WebView / 系统深色模式下
    原生 input 漏出 UA 默认深色底（表现为整块黑），未显式声明 background 的输入框统一白底 */
 input, textarea, select { background-color:var(--on-accent); color-scheme: light; color-scheme: light only; }
+/* 12/23 修复：上面的兜底用 --on-accent，而它在浅/深色下都是 #fff，导致深色模式下
+   绘画页、视频页的 textarea 被刷成纯白色块。这两页的 textarea 位于 .draw-input 容器内，
+   应透明继承容器底色，因此只在深色下把它们改回透明。 */
+html[data-theme="dark"] .draw-input textarea,
+html[data-theme="dark"] .draw-input input { background-color: transparent; }
 input[type="checkbox"], input[type="radio"] { background-color: transparent; }
 button { cursor: pointer; border: none; background: none; }
 a { text-decoration: none; color: inherit; }
@@ -326,13 +331,17 @@ svg { display: block; flex-shrink: 0; }
   border-radius: 999px;
   background: linear-gradient(135deg, var(--bg-panel), #ffe2b0);
   border: 1px solid #f8d795;
-  font-size: 12px; font-weight: 600; color: #8a5a00;
+  font-size: 12px; font-weight: 600; color: #6b4500;
 }
-/* 12/23 修复：深色下 --bg-panel 变深，深棕字 #8a5a00 对比度仅 2.11，改用亮金字 */
-html[data-theme="dark"] .member-btn { color: #fcd34d; border-color: #8a6d1f; }
+/* 12/23 修复：深色下 --bg-panel 变深，渐变变成「深→浅橙」花底，深棕字 #8a5a00 对比度仅 2.11；
+   改为纯深棕胶囊底 + 亮金字（对比度 8.9），不再混入 --bg-panel */
+html[data-theme="dark"] .member-btn {
+  background: linear-gradient(135deg, #3d2a0e 0%, #4a3413 100%);
+  border-color: #8a6d1f;
+  color: #fcd34d;
+}
 html[data-theme="dark"] .member-btn svg { color: #fcd34d; }
-.member-btn {
-}
+html[data-theme="dark"] .member-btn:hover { box-shadow: 0 2px 8px rgba(0,0,0,.45); }
 .win-ctrl { display: flex; gap: 2px; margin-left: 6px; }
 .win-ctrl button {
   width: 30px; height: 26px; border-radius: 6px;
@@ -1279,9 +1288,9 @@ table.tp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   border-radius: 999px;
   background: linear-gradient(135deg, #fbd3a0 0%, #f7b96f 100%);
   border: 1px solid #f3c184;
-  font-size: 12px; font-weight: 600; color: #7a4a08;
+  font-size: 12px; font-weight: 600; color: #422a00;
 }
-.member-btn svg { width: 14px; height: 14px; color: #5c3a06; }
+.member-btn svg { width: 14px; height: 14px; color: #362200; }
 
 /* 主题切换按钮 */
 .theme-btn {
@@ -1348,6 +1357,9 @@ table.tp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .translate.is-fresh .tr-bar .btn-primary,
 .draw.is-fresh #drawModel,
 .draw.is-fresh .dsend { display: none; }
+/* 12/23 视频页新用户态：模型选择框位置换成「开通模型」，发送按钮保留在输入框右下角 */
+.video.is-fresh #videoModel { display: none; }
+.video.is-fresh .dsend { display: grid; }
 /* 反色按钮（浅色下黑底白字）：深色下不能直接用 --text-1/--bg-card，
    否则会变成白底深字。改用专用的反色变量。 */
 .open-model-btn {
@@ -2989,6 +3001,7 @@ html[data-theme="dark"] .draw-illus { filter: brightness(.62) saturate(.9); opac
   transition: border-color .14s, background .14s;
 }
 .dopt:hover { border-color:var(--border); background:var(--bg-card); }
+.dopt:focus-visible { outline: 2px solid var(--primary-soft); outline-offset: 1px; background: var(--bg-card); }
 .dopt svg { width: 13px; height: 13px; color:var(--text-3); }
 
 .draw-input {
@@ -3003,6 +3016,8 @@ html[data-theme="dark"] .draw-illus { filter: brightness(.62) saturate(.9); opac
 }
 .draw-input textarea::placeholder { color:var(--text-4); }
 .draw-bar { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+/* 12/23：补上历史缺失的 .grow 规则，发送按钮才能贴到输入框右下角 */
+.draw-bar .grow { flex: 1; }
 
 .dmodel {
   display: inline-flex; align-items: center; gap: 7px;
@@ -3027,7 +3042,7 @@ html[data-theme="dark"] .draw-illus { filter: brightness(.62) saturate(.9); opac
 }
 .dsend svg { width: 16px; height: 16px; }
 .dsend:hover { background: var(--primary-hover); }
-.dsend:disabled { background:var(--bg-input); color:var(--on-accent); cursor: default; }
+.dsend:disabled { background:var(--bg-input); color:var(--text-4); cursor: default; }
 
 /* 右侧参考图竖条 */
 .draw-side {
@@ -3096,6 +3111,89 @@ html[data-theme="dark"] .draw-illus { filter: brightness(.62) saturate(.9); opac
 }
 .dv-close:hover { background: var(--on-overlay-hover); }
 .dv-close svg { width: 16px; height: 16px; }
+
+/* ================= 视频生成页（真机 2026-12-23）================= */
+/* 舞台不显示分段控件，顶部留白对齐绘画页 */
+.video .draw-stage { padding-top: 10px; }
+.video-illus { width: 178px; }
+/* 结果卡：16:9 视频 + 时长角标 + 播放按钮 */
+.video .res-card { width: 360px; }
+.video .res-img { aspect-ratio: 16 / 9; cursor: pointer; }
+.video .res-img::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.22), rgba(255,255,255,0) 55%);
+  pointer-events: none;
+}
+.res-play {
+  position: absolute; left: 50%; top: 50%; z-index: 2;
+  width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(16,20,26,.55); color: #fff;
+  display: grid; place-items: center;
+  backdrop-filter: blur(2px);
+  transition: transform .15s, background .15s;
+}
+.res-play:hover { background: rgba(16,20,26,.7); transform: scale(1.06); }
+.res-play svg { width: 18px; height: 18px; margin-left: 2px; }
+.res-dur {
+  position: absolute; right: 8px; bottom: 8px; z-index: 2;
+  padding: 2px 6px; border-radius: 4px;
+  background: rgba(16,20,26,.72); color: #fff;
+  font-size: 11px; font-variant-numeric: tabular-nums;
+}
+.video .res-img:hover .res-tools { opacity: 1; }
+.video .res-tools { bottom: 34px; }
+/* 视频缩略图：16:9 + 时长角标 */
+.video .thumb, .video .draw-add { width: 94px; height: 60px; }
+.video .thumb[data-dur]::after {
+  content: attr(data-dur);
+  position: absolute; right: 4px; bottom: 4px;
+  padding: 1px 5px; border-radius: 3px;
+  background: rgba(16,20,26,.72); color: #fff;
+  font-size: 10.5px; font-variant-numeric: tabular-nums;
+}
+.video .thumb .res-play { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+.video .thumb .res-play svg { width: 12px; height: 12px; }
+.video .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 时长滑块面板 */
+.vmenu { min-width: 268px; padding: 14px 16px 12px; }
+.vmenu-head { font-size: 12.5px; color: var(--text-3); margin-bottom: 10px; }
+.vrange { width: 100%; margin: 0; display: block; accent-color: var(--primary-btn); cursor: pointer; }
+.vrange-ticks {
+  display: flex; justify-content: space-between;
+  margin-top: 6px; font-size: 11px; color: var(--text-4);
+  font-variant-numeric: tabular-nums;
+}
+.vrange-ticks span.is-on { color: var(--primary); font-weight: 600; }
+/* 12/23：输入框内顶部「上传图片 / 上传音频」一行（真机取证：虚线方块 + 图标在上、文字在下） */
+.vup-row { display: flex; gap: 10px; margin-bottom: 8px; }
+.vup {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 52px; height: 56px; padding: 0;
+  border: 1px dashed var(--border); border-radius: 8px;
+  background: var(--bg-card); color: var(--text-3);
+  font-size: 10.5px; line-height: 1;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.vup svg { width: 16px; height: 16px; }
+.vup:hover { border-color: var(--primary); color: var(--primary); background: var(--bg-panel); }
+/* 素材栏：音频缩略图占位 */
+.thumb.is-audio { display: grid; place-items: center; }
+.thumb .thumb-audio { width: 22px; height: 22px; color: var(--primary); }
+.thumb .thumb-name {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 1px 3px; background: rgba(16,20,26,.55); color: #fff;
+  font-size: 9px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 大图预览改 16:9 */
+.video-dv-body { aspect-ratio: 16 / 9; width: min(76vw, 960px); }
+.video-dv-body .art { position: absolute; inset: 0; }
+.video-dv-body video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.video-dv-body .res-play { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+.video-dv-body .res-play svg { width: 24px; height: 24px; }
+/* 抽象视频帧占位（复用 art-a/b/c，叠加暗角显得更像视频帧） */
+.vframe::before { filter: blur(6px); opacity: .9; }
+.vframe { filter: saturate(1.05) contrast(1.02); }
 
 /* ---- 多选模式（群聊）—— 勾选框 18，图标 26，底部计数 + 清除/确认 ---- */
 .mm-check {
@@ -3199,6 +3297,9 @@ html[data-theme="dark"] .draw-illus { filter: brightness(.62) saturate(.9); opac
   font-size: 16px; line-height: 26px; color:var(--text-2);
 }
 .am-desc b { color: #ff2323; font-weight: 400; }
+/* 12/23：真机「提醒注意…」为绿色加粗（开通余额提示） */
+.am-desc b.am-warn { color: #1f9d55; font-weight: 600; }
+html[data-theme="dark"] .am-desc b.am-warn { color: #34d399; }
 
 .am-body {
   flex: 1; min-height: 0; overflow-y: auto;
@@ -5641,6 +5742,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 /* 深色适配：在首屏渲染前应用主题，避免闪白 */
 (function(){try{if(localStorage.getItem('aionly-theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
 </script>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
 <body data-page="group">
 
@@ -6370,6 +6472,23 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   <path d="M6.2 13.4a6 6 0 0 1 5-6.8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
   <path d="M17.8 10.6a6 6 0 0 1-5 6.8" fill="none" stroke="#ff6a3d" stroke-width="2.3" stroke-linecap="round"/>
   <circle cx="12" cy="12" r="2" fill="#fff"/>
+</symbol>
+
+<!-- 12/23 新增：视频模型服务商（添加模型弹窗「视频模型」tab） -->
+<symbol id="i-pv-minimax" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="12" fill="#ffe3e8"/>
+  <path d="M6.4 16.2V8.4l2.9 4.3 2.7-4.3 2.7 4.3 2.9-4.3v7.8" fill="none" stroke="#e5484d" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+</symbol>
+
+<symbol id="i-pv-volc" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="12" fill="#1664ff"/>
+  <path d="M7.2 15.6c2.6-4.7 7-4.7 9.6 0" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M9 10.4c2-1.8 4-1.8 6 0" fill="none" stroke="#4cd6c5" stroke-width="2.1" stroke-linecap="round"/>
+</symbol>
+
+<symbol id="i-pv-vidu" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="12" fill="#e6f5fd"/>
+  <path d="M6.6 8.4h3.2l2.2 6.2 2.2-6.2h3.2l-3.8 9.4h-3.2z" fill="#1f9dd0"/>
 </symbol>
 
 <symbol id="i-add-model" viewBox="0 0 24 24">
@@ -7136,13 +7255,14 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       <div class="am-seg" id="amSeg">
         <button class="is-active" data-kind="text">文本模型</button>
         <button data-kind="image">图片生成</button>
+        <button data-kind="video">视频模型</button>
       </div>
       <label class="am-search">
         <input id="amInput" type="text" placeholder="输入模型名称或服务商名称" autocomplete="off" spellcheck="false">
         <svg><use href="#i-search"/></svg>
       </label>
     </div>
-    <p class="am-desc">使用模型调用等服务前需要进行模型的开通，开通模式为先开后付，使用则按照模型的刊例价服务计费，不使用则不产生费用。<b>开通前请先确保账户金币余额大于 0，否则无法开通。</b></p>
+    <p class="am-desc">在请求模型服务前，您需先开通相应模型。该服务模式下为“先用后付”，平台将按照模型刊例价进行计费，未使用则不产生费用。<b class="am-warn">提醒注意，开通前请确保账户金币余额大于等于0，余额不足将无法完成开通。</b></p>
     <div class="am-body" id="amBody"></div>
     <div class="am-foot">
       <button class="am-btn ghost" id="amCancel">取消</button>
@@ -8663,9 +8783,9 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   window.__freshUser = isFresh;
   window.__aionlyStorageOK = storageOK;
 
-  function openModelDlg() {
+  function openModelDlg(kind) {
     if (!window.addModelPicker) return;
-    window.addModelPicker.open({
+    var cfg = {
       onDone: function (names) {
         Array.prototype.forEach.call(
           document.querySelectorAll('.composer.is-fresh, .translate.is-fresh, .draw.is-fresh'),
@@ -8680,7 +8800,10 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         if (!storageOK()) ensureLinksOpened();
         toast('已开通 ' + names.length + ' 个模型，开始使用吧');
       }
-    });
+    };
+    /* 12/23：在视频页开通时直接定位「视频模型」tab（用户当前语境就是视频） */
+    if (kind === 'video' || kind === 'image' || kind === 'text') cfg.kind = kind;
+    window.addModelPicker.open(cfg);
   }
 
   /* 已开通态但存储不可用（例如从 ?opened=1 进来）：继续给站内链接透传参数 */
@@ -8711,8 +8834,11 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     }, true);
   });
 
-  /* 翻译页 / 绘画页：同一套新用户态（第 AS 轮补齐，输入区 + 模型选择在各自容器内） */
-  [['.translate', '.tr-bar', '#trSetBtn'], ['.draw', '.draw-bar', null]].forEach(function (cfg) {
+  /* 翻译页 / 绘画页 / 视频页：同一套新用户态（输入区 + 模型选择在各自容器内）
+     12/23：视频页把「开通模型」放在模型选择框的位置（#videoModel 之前），发送按钮保留
+     第 4 项为开通弹窗定位的 tab 类型（视频页直接落在「视频模型」） */
+  [['.translate', '.tr-bar', '#trSetBtn', null], ['.draw:not(.video)', '.draw-bar', null, null],
+   ['.draw.video', '.draw-bar', '#videoModel', 'video']].forEach(function (cfg) {
     if (!isFresh()) return;
     Array.prototype.forEach.call(document.querySelectorAll(cfg[0]), function (root) {
       var bar = root.querySelector(cfg[1]);
@@ -8724,7 +8850,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
       btn.textContent = '开通模型';
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        openModelDlg();
+        openModelDlg(cfg[3]);
       });
       var anchor = cfg[2] ? bar.querySelector(cfg[2]) : null;
       if (anchor) bar.insertBefore(btn, anchor); else bar.appendChild(btn);
@@ -8735,7 +8861,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
           if (e.key === 'Enter' && !e.shiftKey && root.classList.contains('is-fresh')) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            openModelDlg();
+            openModelDlg(cfg[3]);
           }
         }, true);
       });
@@ -9328,6 +9454,13 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     image: [
       { g: 'AWS Cloud', logo: 'aws', items: [['Nova Canvas 2', ['vip']]] },
       { g: '其他服务商', logo: 'google', items: [['Imagen 4 Ultra', ['new']]] }
+    ],
+    /* 12/23 新增：视频模型开通目录（真机 2026-12-23：MiniMax / 阿里云百炼 / Volc Engine / 生数科技） */
+    video: [
+      { g: 'MiniMax', logo: 'minimax', items: [['MiniMax H3', ['new']], ['T2V-01-Director', []], ['S2V-01', []]] },
+      { g: '阿里云百炼', logo: 'aliyun', items: [['万相3.0', []]] },
+      { g: 'Volc Engine', logo: 'volc', items: [['Doubao-Seedance-2.0-fast', []], ['Seedance-1.5-pro', []]] },
+      { g: '生数科技', logo: 'vidu', items: [['Vidu Q2', []], ['vidu Q2-Turbo', []], ['vidu Q2 Pro', []]] }
     ]
   };
 
@@ -9463,7 +9596,7 @@ table.tpd-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     open: function (cfg) {
       cfg = cfg || {};
       onDone = cfg.onDone || null;
-      var k = cfg.kind === 'image' ? 'image' : (cfg.kind === 'text' ? 'text' : null);
+      var k = (cfg.kind === 'image' || cfg.kind === 'video' || cfg.kind === 'text') ? cfg.kind : null;
       if (k && k !== kind) {
         kind = k;
         seg.querySelectorAll('button').forEach(function (b) {
@@ -11467,6 +11600,265 @@ function toast(msg, ok) {
   });
 })();
 
+// ---------------- 视频生成页（真机 2026-12-23）----------------
+(function () {
+  var stage = document.getElementById('videoStage');
+  if (!stage) return;
+  var empty = document.getElementById('videoEmpty');
+  var results = document.getElementById('videoResults');
+  var promptEl = document.getElementById('videoPrompt');
+  var sendBtn = document.getElementById('videoSend');
+  var thumbs = document.getElementById('videoThumbs');
+  var fileInput = document.getElementById('videoFile');
+  var addBtn = document.getElementById('videoAdd');
+  var modelBtn = document.getElementById('videoModel');
+  var modelName = document.getElementById('videoModelName');
+  var view = document.getElementById('videoView');
+  var viewBody = document.getElementById('vvBody');
+  var vvClose = document.getElementById('vvClose');
+  var menu = document.getElementById('vMenu');
+  var range = document.getElementById('vRange');
+  var ticks = document.getElementById('vTicks');
+
+  /* 时长刻度（真机滑块面板：5s ~ 15s，非线性刻度） */
+  var DURATIONS = ['5s', '6s', '7s', '8s', '9s', '10s', '12s', '15s'];
+  var durIdx = 0;
+  var ARTS = ['a', 'b', 'c'];
+  var artIdx = 0;
+  /* 视频模型（真机「选择模型」面板：阿里云百炼 / Volcengine / 生数科技 / MiniMax） */
+  var MODELS = [
+    { g: '阿里云百炼', items: ['Wan3.0-D-Video-Prime', '万相2.7-文生视频', '万相2.7-图生视频'] },
+    { g: 'Volcengine', items: ['Seedance-1.0-pro-fast', 'Seedance-2.0（按秒）', 'Seedance-2.0-fast（按秒）'] },
+    { g: '生数科技', items: ['Vidu Q3 Turbo', 'vidu Q3 pro'] },
+    { g: 'MiniMax', items: ['MiniMax-HaiLuo-2.3-Fast', 'MiniMax-HaiLuo-2.3'] }
+  ];
+  var curModel = modelName ? modelName.textContent : MODELS[0].items[0];
+  var menuOpen = false;
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function nowStr() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function nextArt() { var a = ARTS[artIdx % ARTS.length]; artIdx++; return a; }
+  function dur() { return DURATIONS[durIdx]; }
+
+  /* ---- 时长滑块面板 ---- */
+  function paintTicks() {
+    ticks.innerHTML = DURATIONS.map(function (d, i) {
+      return '<span' + (i === durIdx ? ' class="is-on"' : '') + '>' + d + '</span>';
+    }).join('');
+    var slot = document.querySelector('.dopt[data-opt="duration"] b');
+    if (slot) slot.textContent = dur();
+    if (range) range.value = durIdx;
+  }
+  function closeMenu() { menu.classList.remove('is-open'); menuOpen = false; }
+  function openMenu(anchor) {
+    paintTicks();
+    var r = anchor.getBoundingClientRect();
+    menu.classList.add('is-open');
+    menuOpen = true;
+    var w = menu.offsetWidth;
+    var h = menu.offsetHeight;
+    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.top = Math.round(Math.max(8, r.top - h - 8)) + 'px';
+    menu.style.transform = 'none';
+  }
+  paintTicks();
+  document.querySelectorAll('.dopt[data-opt="duration"]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menuOpen) { closeMenu(); return; }
+      openMenu(btn);
+    });
+  });
+  if (range) range.addEventListener('input', function () {
+    durIdx = parseInt(range.value, 10) || 0;
+    paintTicks();
+  });
+  menu.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeMenu(); view.classList.remove('is-open'); }
+  });
+
+  /* ---- 生成结果 ---- */
+  function playBtnHTML() {
+    return '<button class="res-play" title="播放" aria-label="播放">' +
+      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20.4 13a1.2 1.2 0 0 0 0-2L8.8 3.8c-.8-.5-1.8.1-1.8 1z"/></svg>' +
+      '</button>';
+  }
+  function frameHTML(art, loading) {
+    return loading
+      ? '<span class="res-ph">正在生成视频…</span>'
+      : '<div class="art art-' + art + ' vframe"></div>' + playBtnHTML() +
+        '<span class="res-dur">' + dur() + '</span>' +
+        '<div class="res-tools"><button data-act="download">下载</button>' +
+        '<button data-act="regen">重新生成</button></div>';
+  }
+  function fillFrame(el, art) {
+    el.classList.remove('is-loading');
+    el.innerHTML = frameHTML(art, false);
+  }
+  function addThumb(art, label) {
+    var b = document.createElement('button');
+    b.className = 'thumb';
+    b.setAttribute('data-art', art);
+    b.setAttribute('data-dur', dur());
+    b.setAttribute('title', label || '');
+    b.innerHTML = '<div class="art art-' + art + ' vframe"></div>' + playBtnHTML();
+    thumbs.appendChild(b);
+    thumbs.scrollTop = thumbs.scrollHeight;
+    return b;
+  }
+  function generate() {
+    var text = promptEl.value.trim();
+    if (!text) { toast('先描述一下你想要生成的视频'); promptEl.focus(); return; }
+    empty.classList.add('is-hidden');
+    results.classList.add('has-items');
+    var c = document.createElement('article');
+    c.className = 'res-card';
+    c.innerHTML = '<div class="res-img is-loading">' + frameHTML(null, true) + '</div>' +
+      '<div class="res-cap"><span class="res-prompt">' + esc(text) + '</span>' +
+      '<span class="res-time">' + nowStr() + '</span></div>';
+    results.insertBefore(c, results.firstChild);
+    results.scrollTop = 0;
+    if (c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
+    setTimeout(function () {
+      var art = nextArt();
+      fillFrame(c.querySelector('.res-img'), art);
+      addThumb(art, text);
+      toast('已生成 ' + dur() + ' 视频');
+    }, 1600);
+  }
+  sendBtn.addEventListener('click', generate);
+  promptEl.addEventListener('input', function () {
+    sendBtn.disabled = promptEl.value.trim().length === 0;
+  });
+  promptEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); generate(); }
+  });
+
+  /* ---- 结果卡：下载 / 重新生成 / 预览 ---- */
+  results.addEventListener('click', function (e) {
+    var btn = e.target.closest('.res-tools button');
+    if (btn) {
+      e.stopPropagation();
+      var act = btn.getAttribute('data-act');
+      var card = btn.closest('.res-card');
+      if (act === 'download') toast('视频已保存到下载目录（演示）');
+      if (act === 'regen') {
+        var img = card.querySelector('.res-img');
+        img.classList.add('is-loading');
+        img.innerHTML = '<span class="res-ph">正在重新生成…</span>';
+        setTimeout(function () {
+          var art = nextArt();
+          fillFrame(img, art);
+          addThumb(art, card.querySelector('.res-prompt').textContent);
+          toast('已重新生成');
+        }, 1400);
+      }
+      return;
+    }
+    var box = e.target.closest('.res-img');
+    if (!box || box.classList.contains('is-loading')) return;
+    var art = box.querySelector('.art');
+    if (!art) return;
+    viewBody.innerHTML = '<div class="' + art.className + '"></div>' + playBtnHTML();
+    view.classList.add('is-open');
+  });
+
+  /* ---- 右侧缩略图 ---- */
+  thumbs.addEventListener('click', function (e) {
+    var t = e.target.closest('.thumb');
+    if (!t) return;
+    thumbs.querySelectorAll('.thumb').forEach(function (x) { x.classList.remove('is-active'); });
+    t.classList.add('is-active');
+    var art = t.getAttribute('data-art');
+    viewBody.innerHTML = '<div class="art art-' + art + ' vframe"></div>' + playBtnHTML();
+    view.classList.add('is-open');
+  });
+  vvClose.addEventListener('click', function () { view.classList.remove('is-open'); });
+  view.addEventListener('click', function (e) {
+    if (e.target === view) view.classList.remove('is-open');
+  });
+  viewBody.addEventListener('click', function (e) {
+    var p = e.target.closest('.res-play');
+    if (p) { toast('视频播放（演示）'); }
+  });
+
+  /* ---- 模型选择：复用「选择模型」弹窗，按真机分组传入视频模型 ---- */
+  if (modelBtn) {
+    modelBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!window.modelPicker) return;
+      window.modelPicker.open({
+        current: curModel,
+        kind: 'video',
+        groups: MODELS.map(function (g) {
+          return { g: g.g, items: g.items.map(function (n) { return [n, 'ai', []]; }) };
+        }),
+        onPick: function (name, ico) {
+          curModel = name;
+          if (modelName) modelName.textContent = name;
+          var slot = modelBtn.querySelector('.dm-ico');
+          if (slot) slot.innerHTML = '<svg><use href="#i-mk-' + ico + '"/></svg>';
+          toast('已切换模型：' + name);
+        }
+      });
+    });
+  }
+
+  /* ---- 参考素材上传（图生视频 / 音频参考） ----
+     12/23 调整：上传入口移到输入框内顶部一行，分「上传图片」「上传音频」两个按钮。
+     图片 / 视频进右侧素材栏；音频也进素材栏，用音符图标占位。 */
+  var upImage = document.getElementById('vupImage');
+  var upAudio = document.getElementById('vupAudio');
+  var pickKind = 'image';
+  var ACCEPT_ALL = fileInput ? fileInput.accept : 'image/*,video/*,audio/*';
+  /* 两个入口分别限定可选类型，避免「上传图片」里选到音频、 vice versa。
+     右侧「+」保持全类型。 */
+  function pickFile(kind) {
+    pickKind = kind || 'image';
+    if (!fileInput) return;
+    fileInput.accept = kind === 'audio' ? 'audio/*' : 'image/*,video/*';
+    fileInput.click();
+  }
+  function resetAccept() { if (fileInput) fileInput.accept = ACCEPT_ALL; }
+  if (addBtn) addBtn.addEventListener('click', function () { pickKind = 'image'; if (fileInput) { fileInput.accept = ACCEPT_ALL; fileInput.click(); } });
+  if (upImage) upImage.addEventListener('click', function () { pickFile('image'); });
+  if (upAudio) upAudio.addEventListener('click', function () { pickFile('audio'); });
+  if (fileInput) {
+    /* 取消选择时也要还原 accept，否则右侧「+」会被上一次的选择限制 */
+    fileInput.addEventListener('cancel', resetAccept);
+    fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) { resetAccept(); return; }
+    var b = document.createElement('button');
+    b.className = 'thumb';
+    b.setAttribute('title', f.name);
+    if (/^video\//.test(f.type)) {
+      b.setAttribute('data-dur', dur());
+      b.innerHTML = '<video src="' + URL.createObjectURL(f) + '" muted></video>' + playBtnHTML();
+    } else if (pickKind === 'audio' || /^audio\//.test(f.type)) {
+      b.classList.add('is-audio');
+      b.innerHTML = '<svg class="thumb-audio"><use href="#i-audio"/></svg>' +
+        '<span class="thumb-name">' + (f.name.length > 12 ? f.name.slice(0, 12) + '…' : f.name) + '</span>';
+    } else {
+      b.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="">';
+    }
+    thumbs.appendChild(b);
+    thumbs.scrollTop = thumbs.scrollHeight;
+    toast('已添加素材：' + f.name);
+    fileInput.value = '';
+    resetAccept();
+    });
+  }
+})();
+
 // ---------------- 工具箱 ----------------
 (function () {
   var cards = Array.prototype.slice.call(document.querySelectorAll('.tb-card'));
@@ -12691,15 +13083,29 @@ function toast(msg, ok) {
 
   /* ============ 模型列表：搜索 / 刷新 / 分组 / 添加 ============ */
   var imgWrap = document.getElementById('imgModels');
+  var videoWrap = document.getElementById('videoModels');
   var allCards = Array.prototype.slice.call(root.querySelectorAll('.mcard'));
-  var textCards = allCards.filter(function (c) { return !(imgWrap && imgWrap.contains(c)); });
-  var imgCards = imgWrap ? Array.prototype.slice.call(imgWrap.querySelectorAll('.mcard')) : [];
+  /* 12/23：卡片按所属分段归类（text / image / video），「添加模型」开通后按当前分段插入 */
+  function cardsOf(k) {
+    return allCards.filter(function (c) {
+      var inImg = !!(imgWrap && imgWrap.contains(c));
+      var inVid = !!(videoWrap && videoWrap.contains(c));
+      if (k === 'image') return inImg;
+      if (k === 'video') return inVid;
+      return !inImg && !inVid;
+    });
+  }
+  var textCards = cardsOf('text');
+  var imgCards = cardsOf('image');
+  var videoCards = cardsOf('video');
   var kind = 'text';
   var emptyEl = document.getElementById('mEmpty');
 
+  function cardsNow() { return kind === 'text' ? textCards : (kind === 'image' ? imgCards : videoCards); }
+
   function filterModels(q) {
     q = (q || '').trim().toLowerCase();
-    var cards = kind === 'text' ? textCards : imgCards;
+    var cards = cardsNow();
     var hits = 0;
     cards.forEach(function (c) {
       var head = c.querySelector('.mcard-head') ? c.querySelector('.mcard-head').textContent : '';
@@ -12716,9 +13122,10 @@ function toast(msg, ok) {
     if (emptyEl) emptyEl.hidden = !!hits;
   }
   function showKind(k) {
-    kind = k === 'image' ? 'image' : 'text';
+    kind = (k === 'image' || k === 'video') ? k : 'text';
     textCards.forEach(function (c) { c.style.display = kind === 'text' ? '' : 'none'; });
     if (imgWrap) imgWrap.hidden = kind !== 'image';
+    if (videoWrap) videoWrap.hidden = kind !== 'video';
     var si = document.getElementById('mSearchInput');
     filterModels(si ? si.value : '');
   }
@@ -12727,7 +13134,7 @@ function toast(msg, ok) {
     var b = e.target.closest('button');
     if (!b) return;
     showKind(b.getAttribute('data-kind'));
-    toast(b.textContent.trim() + ' · 共 ' + (b.getAttribute('data-kind') === 'image' ? imgCards.length : textCards.length) + ' 个服务商');
+    toast(b.textContent.trim() + ' · 共 ' + cardsNow().length + ' 个服务商');
   });
 
   var searchBtn = document.getElementById('modelSearch');
@@ -12761,7 +13168,7 @@ function toast(msg, ok) {
       refreshBtn.classList.remove('is-busy');
       if (svg) svg.classList.remove('spin');
       var n = 0;
-      (kind === 'text' ? textCards : imgCards).forEach(function (c) {
+      cardsNow().forEach(function (c) {
         n += c.querySelectorAll('.mrow').length;
       });
       toast('模型列表已更新，共 ' + n + ' 个模型');
@@ -12769,6 +13176,7 @@ function toast(msg, ok) {
   });
 
   var addBtn = document.getElementById('modelAdd');
+  /* 文本模型的开通目录里能直接落表的映射（演示用）；图片/视频模型开通后直接按当前分段插入 */
   var VENDOR = { 'Claude Fable 5.2': 'AWS Cloud', 'Hy4': '腾讯云' };
   function addModelRow(vendor, name) {
     var cards = root.querySelectorAll('.mcard');
@@ -12793,15 +13201,44 @@ function toast(msg, ok) {
     }
     return false;
   }
+  /* 12/23：图片 / 视频模型在当前分段的第一个服务商卡片下追加（真机：开通后进入对应分段的列表） */
+  function addModelRowToKind(name) {
+    var cards = cardsNow();
+    if (!cards.length) return false;
+    var card = cards[0];
+    var dup = Array.prototype.some.call(card.querySelectorAll('.m-name'), function (n) {
+      return n.textContent.trim() === name;
+    });
+    if (dup) return false;
+    var row = document.createElement('div');
+    row.className = 'mrow';
+    row.innerHTML =
+      '<div class="m-ico" style="background:#111418"><span style="font-size:10px;font-weight:700;color:#fff;line-height:1">' +
+      name.charAt(0).toUpperCase() + '</span></div>' +
+      '<span class="m-name">' + name + '</span>' +
+      '<span class="m-badges"><span class="mb mb-new">最新上架</span></span>' +
+      '<div class="m-tags"><span class="m-tag t-fee">收费</span>' +
+      '<button class="m-setting" title="编辑模型"><svg><use href="#i-nut"/></svg></button></div>';
+    card.appendChild(row);
+    return true;
+  }
   if (addBtn) addBtn.addEventListener('click', function () {
     if (!window.addModelPicker) { toast('模型开通弹窗未加载'); return; }
+    /* 12/23：按当前所在分段打开对应 tab（文本 / 图片 / 视频） */
     window.addModelPicker.open({
+      kind: kind,
       onDone: function (names) {
         if (!names || !names.length) { toast('已提交开通申请'); return; }
         var added = 0;
-        names.forEach(function (n) { if (VENDOR[n] && addModelRow(VENDOR[n], n)) added++; });
-        textCards = Array.prototype.slice.call(root.querySelectorAll('.mcard'))
-          .filter(function (c) { return !(imgWrap && imgWrap.contains(c)); });
+        if (kind === 'text') {
+          names.forEach(function (n) { if (VENDOR[n] && addModelRow(VENDOR[n], n)) added++; });
+        } else {
+          names.forEach(function (n) { if (addModelRowToKind(n)) added++; });
+        }
+        allCards = Array.prototype.slice.call(root.querySelectorAll('.mcard'));
+        textCards = cardsOf('text');
+        imgCards = cardsOf('image');
+        videoCards = cardsOf('video');
         filterModels(searchInput ? searchInput.value : '');
         toast('已开通 ' + names.length + ' 个模型' + (added ? '，已加入模型列表' : ''));
       }
