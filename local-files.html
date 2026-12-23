@@ -279,7 +279,9 @@ svg { display: block; flex-shrink: 0; }
   padding: 0 10px 0 16px;
   gap: 10px;
   background: var(--surface-1);
-  border-bottom: 1px solid rgba(227, 236, 248, .7);
+  /* 12/23 修复：原为硬编码浅色 rgba(227,236,248,.7)，
+     深色模式下叠加成 #a5afbd 亮线，改为主题变量 */
+  border-bottom: 1px solid var(--divider);
 }
 .topbar-spacer { flex: 1; }
 
