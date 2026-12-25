@@ -12997,6 +12997,36 @@ function toast(msg, ok) {
       std: [['输入', [['输入合并', '0.05金币/张(n-1)']]], ['输出', [['输出', '0.18金币/张']]]] },
     '千问-Image-Edit-Plus': { attr: 'image', charge: 'image', disc: null, cache: null,
       std: [['输入', [['输入合并', '0.04金币/张(n-1)']]], ['输出', [['1K', '0.22金币/张']]]] }
+    ,
+
+    /* ============ 视频生成 tab（2026-12-25 真机悬浮逐字采集，4 组 10 模型） ============
+       取证：真机客户端 设置→模型服务→视频生成，逐个悬浮「收费」标签读取浮层。
+       全部为 attr=visual（标题「输出价格」）+ charge=duration（徽标「按时长收费」），
+       单位真机原文为「X 金币/1秒」（数值与金币之间有空格），分辨率标签大小写逐模型照录。
+       注：真机浮层先渲染离线快照态（--），随后刷新为实时价；以下均为刷新后的实时值。
+       真机显示名为 Wan3.0-Video-Prime，原型设置页沿用 Wan3.0-video-Prime，键名与页面一致。 */
+    'MiniMax-Hailuo-2.3-Fast': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['768P', '0.225 金币/1秒'], ['1080P', '0.383 金币/1秒']]]] },
+    'MiniMax-Hailuo-2.3': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['768P', '0.4 金币/1秒'], ['1080P', '0.59 金币/1秒']]]] },
+    'Seedance-1.0-pro-fast': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['480P', '0.04 金币/1秒'], ['720P', '0.09 金币/1秒'], ['1080P', '0.2 金币/1秒']]]] },
+    'Seedance-2.0（按秒）': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['480p', '0.46 金币/1秒'], ['720p', '0.99 金币/1秒'], ['1080p', '2.48 金币/1秒'], ['4k', '5.05 金币/1秒'],
+                    ['480p 带输入', '1.1 金币/1秒'], ['720p 带输入', '2.4 金币/1秒'], ['1080p 带输入', '6 金币/1秒'], ['4k 带输入', '12.5 金币/1秒']]]] },
+    'Seedance-2.0-fast（按秒）': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['480p', '0.37 金币/1秒'], ['720p', '0.8 金币/1秒'],
+                    ['480p 带输入', '0.88 金币/1秒'], ['720p 带输入', '1.9 金币/1秒']]]] },
+    'Vidu Q3 Turbo': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['540p', '0.25 金币/1秒'], ['720p', '0.375 金币/1秒'], ['1080p', '0.5 金币/1秒']]]] },
+    'vidu Q3 pro': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['540P', '0.4375 金币/1秒'], ['720P', '0.9375 金币/1秒'], ['1080P', '1 金币/1秒']]]] },
+    'Wan3.0-video-Prime': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['480P', '0.45 金币/1秒'], ['720P', '0.9 金币/1秒'], ['1080P', '1.8 金币/1秒']]]] },
+    '万相2.7-文生视频': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['720P', '0.6 金币/1秒'], ['1080P', '1 金币/1秒']]]] },
+    '万相2.7-图生视频': { attr: 'visual', charge: 'duration', disc: null, real: true, cache: null,
+      std: [[null, [['720P', '0.6 金币/1秒'], ['1080P', '1 金币/1秒']]]] }
   };
 
   var priceTip = null;
