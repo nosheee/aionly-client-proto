@@ -4009,6 +4009,11 @@ body.has-minapp .win-ctrl { visibility: hidden; }
 .lg-submit.is-on:hover { background: var(--primary-hover); }
 .lg-pane .lg-submit { margin-top: 6px; }
 
+/* 两步验证锁定提示：锁定期间常驻倒计时，到期自动隐藏 */
+.lg-lock-tip { display: none; margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--error); text-align: center; }
+.lg-lock-tip.is-on { display: block; }
+.lg-col.is-alt .lg-lock-tip { display: none; }
+
 .lg-links { display: flex; justify-content: space-between; margin-top: 17px; font-size: 15px; }
 .lg-link { color: var(--primary); cursor: pointer; }
 .lg-link:hover { color: var(--primary-hover); }
@@ -4034,6 +4039,177 @@ body.has-minapp .win-ctrl { visibility: hidden; }
 @media (max-width: 1080px) {
   .lb { display: none; }
   .lg-main { padding: 56px 24px; }
+}
+
+/* ============================================================
+   登录页滑块安全验证（2026-12-28 新增）
+   触发：邮箱登录点「获取验证码」；账号密码登录点「登录/注册」。
+   扫码登录不触发。拼图缺口 + 拖动滑块；通过后继续原操作。
+   ============================================================ */
+.cap-mask {
+  position: fixed; inset: 0; z-index: 800;
+  display: none; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(16, 32, 56, .44);
+  backdrop-filter: blur(2px);
+}
+.cap-mask.is-open { display: flex; animation: capMaskIn .18s ease-out; }
+@keyframes capMaskIn { from { opacity: 0; } }
+
+.cap-card {
+  width: 440px; max-width: 100%;
+  border-radius: 10px; overflow: hidden;
+  background: var(--bg-card);
+  box-shadow: 0 16px 48px rgba(12, 32, 64, .26), 0 2px 6px rgba(12, 32, 64, .08);
+  animation: capIn .2s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes capIn { from { opacity: 0; transform: translateY(6px) scale(.99); } }
+
+.cap-head {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 48px; padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--divider);
+}
+.cap-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+.cap-close {
+  width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 6px; color: var(--text-3);
+  transition: background .14s, color .14s;
+}
+.cap-close:hover { background: var(--surface-hover); color: var(--text-1); }
+.cap-close:disabled { opacity: .45; cursor: default; }
+.cap-close svg { width: 14px; height: 14px; }
+
+.cap-body { padding: 18px 20px 20px; }
+.cap-stage {
+  position: relative; height: 220px;
+  border-radius: 8px; overflow: hidden;
+  background: var(--bg-subtle);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.cap-canvas { display: block; width: 100%; height: 100%; }
+
+.cap-slider {
+  position: relative; height: 48px; margin: 16px 0 0;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--bg-subtle);
+  overflow: hidden; user-select: none; -webkit-user-select: none;
+}
+.cap-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+  background: linear-gradient(90deg, rgba(22, 119, 255, .16), rgba(22, 119, 255, .06));
+}
+.cap-hint {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 14px; color: var(--text-3); pointer-events: none;
+  transition: color .18s;
+}
+.cap-handle {
+  position: absolute; left: 0; top: 0; width: 48px; height: 100%;
+  display: grid; place-items: center;
+  border-radius: 7px; background: var(--bg-card); color: var(--primary);
+  box-shadow: 0 2px 8px rgba(23, 58, 110, .18), 0 0 0 1px var(--border);
+  cursor: grab; touch-action: none;
+  transition: color .18s, box-shadow .18s;
+}
+.cap-handle:active { cursor: grabbing; }
+.cap-handle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.cap-handle svg { width: 20px; height: 20px; }
+.cap-slider.is-ok { border-color: rgba(34, 197, 94, .45); }
+.cap-slider.is-ok .cap-fill { background: linear-gradient(90deg, rgba(34, 197, 94, .2), rgba(34, 197, 94, .08)); }
+.cap-slider.is-ok .cap-hint { color: var(--success); font-weight: 500; }
+.cap-slider.is-ok .cap-handle { color: var(--success); }
+.cap-slider.is-err { border-color: rgba(255, 77, 80, .45); }
+.cap-slider.is-err .cap-hint { color: var(--error); }
+.cap-slider.is-err .cap-handle svg { animation: capShake .32s ease; }
+@keyframes capShake { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+
+.cap-src { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-mask.is-open, .cap-card, .cap-slider.is-err .cap-handle svg { animation: none; }
+  .cap-hint, .cap-handle { transition: none; }
+}
+
+/* ============================================================
+   登录页两步验证 2FA（2026-12-28 新增）
+   触发：邮箱登录 / 账号密码登录通过滑块验证后；扫码登录不触发。
+   6 位身份验证器动态码或备用码；连续失败 5 次锁定 5 分钟。
+   ============================================================ */
+.tfa-mask {
+  position: fixed; inset: 0; z-index: 810;
+  display: none; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(16, 32, 56, .42);
+  backdrop-filter: blur(2px);
+}
+.tfa-mask.is-open { display: flex; animation: capMaskIn .18s ease-out; }
+
+.tfa-card {
+  width: 400px; max-width: 100%;
+  border-radius: 10px; overflow: hidden; background: var(--bg-card);
+  box-shadow: 0 16px 48px rgba(12, 32, 64, .26), 0 2px 6px rgba(12, 32, 64, .08);
+  animation: capIn .2s cubic-bezier(.22, 1, .36, 1);
+}
+
+.tfa-head {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 48px; padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--divider);
+}
+.tfa-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+.tfa-close {
+  width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 6px; color: var(--text-3);
+  transition: background .14s, color .14s;
+}
+.tfa-close:hover { background: var(--surface-hover); color: var(--text-1); }
+.tfa-close:disabled { opacity: .45; cursor: default; }
+.tfa-close svg { width: 14px; height: 14px; }
+
+.tfa-body { padding: 18px 20px 10px; }
+.tfa-sub { font-size: 13px; line-height: 1.5; color: var(--text-3); margin-bottom: 12px; }
+
+.tfa-field {
+  display: flex; align-items: center; height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card);
+  transition: border-color .16s, box-shadow .16s;
+}
+.tfa-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(22, 119, 255, .12); }
+.tfa-field.is-err { border-color: var(--error); box-shadow: 0 0 0 3px rgba(255, 77, 80, .1); animation: tfaShake .32s ease; }
+@keyframes tfaShake { 20% { transform: translateX(-5px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+.tfa-input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-size: 15px; letter-spacing: 1px; color: var(--text-1);
+}
+.tfa-input::placeholder { font-size: 13.5px; letter-spacing: 0; color: var(--text-4); }
+.tfa-input:disabled { color: var(--text-3); }
+
+.tfa-err { min-height: 18px; margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--error); }
+.tfa-err.is-ok { color: var(--success); }
+
+.tfa-foot {
+  display: flex; justify-content: flex-end; gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--divider);
+}
+.tfa-btn {
+  min-width: 84px; height: 36px; padding: 0 16px;
+  border-radius: 6px; font-size: 14px; font-weight: 500;
+  transition: background .16s, border-color .16s, color .16s, box-shadow .16s;
+}
+.tfa-cancel { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-2); }
+.tfa-cancel:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
+.tfa-cancel:disabled { color: var(--text-4); cursor: default; }
+.tfa-ok { background: var(--primary-btn); color: var(--on-accent); box-shadow: 0 6px 14px rgba(22, 119, 255, .22); }
+.tfa-ok:hover { background: var(--primary-hover); }
+.tfa-ok:disabled { background: var(--bg-panel); color: var(--text-4); box-shadow: none; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tfa-mask.is-open, .tfa-card, .tfa-field.is-err { animation: none; }
+  .tfa-field, .tfa-btn { transition: none; }
 }
 
 /* ============================================================
@@ -13552,24 +13728,28 @@ function toast(msg, ok) {
     toggleAgree();
   });
 
-  /* 验证码：输入框有内容才可点，点击后 60s 倒计时 */
-  function wireSend(inputId, btnId) {
+  /* 验证码：输入框有内容才可点；guard=true 时先过滑块验证，再 60s 倒计时 */
+  function wireSend(inputId, btnId, guard) {
     var inp = document.getElementById(inputId);
     var btn = document.getElementById(btnId);
     if (!inp || !btn) return;
     inp.addEventListener('input', function () { btn.disabled = !inp.value.trim(); });
     btn.addEventListener('click', function () {
-      var n = 60;
-      btn.disabled = true;
-      btn.textContent = n + 's';
-      var t = setInterval(function () {
-        n--;
-        if (n <= 0) { clearInterval(t); btn.textContent = '获取验证码'; btn.disabled = !inp.value.trim(); }
-        else { btn.textContent = n + 's'; }
-      }, 1000);
+      function start() {
+        var n = 60;
+        btn.disabled = true;
+        btn.textContent = n + 's';
+        var t = setInterval(function () {
+          n--;
+          if (n <= 0) { clearInterval(t); btn.textContent = '获取验证码'; btn.disabled = !inp.value.trim(); }
+          else { btn.textContent = n + 's'; }
+        }, 1000);
+      }
+      if (guard && window.__capVerify) { window.__capVerify(start); return; }
+      start();
     });
   }
-  wireSend('lgEmail', 'lgSend');
+  wireSend('lgEmail', 'lgSend', true);
   wireSend('lgFpEmail', 'lgFpSend');
 
   /* 密码可见性 */
@@ -13586,9 +13766,55 @@ function toast(msg, ok) {
     setTimeout(function () { location.href = 'index.html'; }, 420);
   }
 
+  /* 邮箱登录 / 账号密码登录：通过滑块后再过两步验证；扫码登录不触发 */
+  function finishLogin() {
+    if (window.__tfaVerify) { window.__tfaVerify(function () { enter(submit); }); return; }
+    enter(submit);
+  }
+
+  /* 两步验证锁定：锁定期间在登录按钮下常驻倒计时，期间不发滑块/不弹 2FA */
+  var lockTip = document.getElementById('lgLockTip');
+  var lockTick = null;
+  function lockRemain() { return window.__tfaLockRemain ? window.__tfaLockRemain() : 0; }
+  function lockMMSS(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60); s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function lockCN(ms) {
+    var s = Math.max(1, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60); s = s % 60;
+    return (m ? m + ' 分 ' : '') + s + ' 秒';
+  }
+  function paintLock() {
+    var r = lockRemain();
+    if (lockTip) {
+      lockTip.textContent = r > 0 ? '两步验证已锁定，请 ' + lockMMSS(r) + ' 后重试' : '';
+      lockTip.classList.toggle('is-on', r > 0);
+    }
+    if (lockTick) { clearInterval(lockTick); lockTick = null; }
+    if (lockRemain() > 0) lockTick = setInterval(paintLock, 1000);
+  }
+  window.__tfaLockChanged = paintLock;
+  paintLock();
+
   submit.addEventListener('click', function () {
     if (!check.classList.contains('is-on')) { toast('请勾选同意相关协议'); return; }
-    enter(submit);
+    /* 两步验证锁定期间：不进入滑块/2FA，只在表单层提示 */
+    var lockLeft = lockRemain();
+    if (lockLeft > 0) { toast('两步验证已锁定，请 ' + lockCN(lockLeft) + ' 后重试'); paintLock(); return; }
+    var pane = root.querySelector('.lg-pane.is-active');
+    var paneName = pane ? pane.getAttribute('data-pane') : '';
+    if (paneName === 'account') {
+      var user = document.getElementById('lgUser');
+      if (user && !user.value.trim()) { toast('请输入手机号/邮箱或账号ID'); return; }
+      if (pwd && !pwd.value.trim()) { toast('请输入密码'); return; }
+      /* 账号(密码)登录：滑块验证 → 两步验证 → 登录 */
+      if (window.__capVerify) { window.__capVerify(finishLogin); return; }
+      finishLogin(); return;
+    }
+    /* 邮箱登录：滑块已在「获取验证码」完成，这里进入两步验证 */
+    finishLogin();
   });
   root.querySelectorAll('.lg-field input').forEach(function (i) {
     i.addEventListener('keydown', function (e) {
@@ -13636,6 +13862,536 @@ function toast(msg, ok) {
       }
     }, 1000);
   });
+})();
+
+// ---------------- 登录页滑块安全验证（2026-12-28 新增） ----------------
+// 触发：邮箱登录点「获取验证码」；账号密码登录点「登录/注册」；扫码登录不触发。
+// 实现：canvas 画拼图缺口，拖动滑块对齐缺口；通过后执行回调继续原操作。
+// 键盘：聚焦滑块后 ←/→ 微调（Shift 加速），Enter/空格 提交，Esc 关闭。
+(function () {
+  var mask = document.getElementById('capMask');
+  if (!mask) return;
+  var stage = document.getElementById('capStage');
+  var canvas = document.getElementById('capCanvas');
+  var ctx = canvas.getContext('2d');
+  var slider = document.getElementById('capSlider');
+  var fill = document.getElementById('capFill');
+  var hint = document.getElementById('capHint');
+  var handle = document.getElementById('capHandle');
+  var closeBtn = document.getElementById('capClose');
+  var mascotEl = document.getElementById('capImg');
+  var logoEl = document.querySelector('.lb-mark');
+
+  var PIECE = 48;          /* 拼图边长，与滑块手柄同宽，拖动 1:1 */
+  var TOL = 6;             /* 命中容差 */
+  var W = 0, H = 0, DPR = 1;
+  var targetX = 0, targetY = 0, curX = 0;
+  var dragging = false, dragStartX = 0, dragStartCur = 0;
+  var state = '';          /* '' | 'ok' | 'err' */
+  var onPass = null;
+  var timer = null, raf = 0;
+  var dots = [];
+  var mascot = new Image(), logo = new Image();
+  var mascotReady = false, logoReady = false;
+
+  if (mascotEl && mascotEl.getAttribute('src')) {
+    mascot.onload = function () { mascotReady = true; if (mask.classList.contains('is-open')) draw(); };
+    mascot.src = mascotEl.getAttribute('src');
+  }
+  if (logoEl && logoEl.getAttribute('src')) {
+    logo.onload = function () { logoReady = true; if (mask.classList.contains('is-open')) draw(); };
+    logo.src = logoEl.getAttribute('src');
+  }
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function maxX() { return Math.max(1, W - PIECE); }
+
+  function layout() {
+    var r = stage.getBoundingClientRect();
+    /* 退化矩形（截屏/过渡期间的瞬时 resize）：保留上一次有效尺寸，
+       避免 maxX() 变 1 把缺口目标压到起点、拼图块盖住缺口 */
+    if (r.width < PIECE * 2 || r.height < PIECE) return;
+    W = Math.max(1, Math.round(r.width));
+    H = Math.max(1, Math.round(r.height));
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    /* 固定伪随机点阵纹理，避免每帧抖动 */
+    dots = [];
+    for (var i = 0; i < 26; i++) {
+      dots.push({
+        x: ((i * 53 + 17) % 97) / 97 * W,
+        y: ((i * 37 + 11) % 89) / 89 * H,
+        r: .8 + (i % 3) * .5,
+        a: .16 + (i % 4) * .05
+      });
+    }
+  }
+
+  /* 拼图路径：圆角方块 + 右侧凸起 + 上方凹槽（缺口与拼图块共用） */
+  function piecePath(x, y, s) {
+    var r = 6;
+    var tr = s * .3;
+    var cx = x + s / 2;
+    var cy = y + s / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(cx - tr, y);
+    ctx.arc(cx, y, tr, Math.PI, 0, true);                 /* 上方凹槽（向内） */
+    ctx.lineTo(x + s - r, y);
+    ctx.arc(x + s - r, y + r, r, -Math.PI / 2, 0, false);
+    ctx.lineTo(x + s, cy - tr);
+    ctx.arc(x + s, cy, tr, -Math.PI / 2, Math.PI / 2, false); /* 右侧凸起（向外） */
+    ctx.lineTo(x + s, y + s - r);
+    ctx.arc(x + s - r, y + s - r, r, 0, Math.PI / 2, false);
+    ctx.lineTo(x + r, y + s);
+    ctx.arc(x + r, y + s - r, r, Math.PI / 2, Math.PI, false);
+    ctx.lineTo(x, y + r);
+    ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+    ctx.closePath();
+  }
+
+  function drawScene() {
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#eef6ff');
+    g.addColorStop(.52, '#d6e9ff');
+    g.addColorStop(1, '#e9f2ff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    var rg = ctx.createRadialGradient(W * .2, H * .06, 0, W * .2, H * .06, W * .7);
+    rg.addColorStop(0, 'rgba(255,255,255,.95)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    /* 远景丘峦，给拼图缺口提供轮廓 */
+    ctx.fillStyle = 'rgba(120, 170, 235, .18)';
+    ctx.beginPath();
+    ctx.moveTo(0, H * .82);
+    ctx.bezierCurveTo(W * .22, H * .66, W * .42, H * .9, W * .62, H * .78);
+    ctx.bezierCurveTo(W * .78, H * .68, W * .9, H * .8, W, H * .74);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, .5)';
+    ctx.beginPath();
+    ctx.moveTo(0, H * .9);
+    ctx.bezierCurveTo(W * .3, H * .78, W * .55, H * .98, W * .78, H * .84);
+    ctx.bezierCurveTo(W * .88, H * .78, W * .95, H * .84, W, H * .82);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath(); ctx.fill();
+
+    /* 点阵纹理 */
+    for (var i = 0; i < dots.length; i++) {
+      var d = dots[i];
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + d.a + ')';
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    /* 左侧品牌玻璃砖：让起始拼图块有可辨认的内容 */
+    (function () {
+      var tw = W * .21, th = tw * .86;
+      ctx.save();
+      ctx.translate(W * .1 + tw / 2, H * .36 + th / 2);
+      ctx.rotate(-.08);
+      var tg = ctx.createLinearGradient(-tw / 2, -th / 2, tw / 2, th / 2);
+      tg.addColorStop(0, 'rgba(122, 188, 255, .88)');
+      tg.addColorStop(.5, 'rgba(66, 132, 255, .9)');
+      tg.addColorStop(1, 'rgba(132, 104, 255, .82)');
+      ctx.fillStyle = tg;
+      var rr = tw * .22;
+      ctx.beginPath();
+      ctx.moveTo(-tw / 2 + rr, -th / 2);
+      ctx.lineTo(tw / 2 - rr, -th / 2);
+      ctx.quadraticCurveTo(tw / 2, -th / 2, tw / 2, -th / 2 + rr);
+      ctx.lineTo(tw / 2, th / 2 - rr);
+      ctx.quadraticCurveTo(tw / 2, th / 2, tw / 2 - rr, th / 2);
+      ctx.lineTo(-tw / 2 + rr, th / 2);
+      ctx.quadraticCurveTo(-tw / 2, th / 2, -tw / 2, th / 2 - rr);
+      ctx.lineTo(-tw / 2, -th / 2 + rr);
+      ctx.quadraticCurveTo(-tw / 2, -th / 2, -tw / 2 + rr, -th / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, .32)';
+      ctx.beginPath();
+      ctx.ellipse(0, -th * .24, tw * .3, th * .16, -.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, .55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-tw * .26, th * .1); ctx.lineTo(-tw * .05, -th * .12); ctx.lineTo(tw * .2, th * .02); ctx.lineTo(tw * .28, th * .24);
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      [[-tw * .26, th * .1], [-tw * .05, -th * .12], [tw * .2, th * .02], [tw * .28, th * .24]].forEach(function (p) {
+        ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    })();
+
+    /* 吉祥物 + 地面投影 */
+    if (mascotReady) {
+      var mh = H * .8;
+      var mw = mh * (mascot.width / mascot.height);
+      var mx = W * .64 - mw / 2;
+      var my = H - mh - 2;
+      ctx.save();
+      ctx.fillStyle = 'rgba(30, 80, 160, .18)';
+      ctx.beginPath();
+      ctx.ellipse(mx + mw / 2, H - 4, mw * .4, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(mascot, mx, my, mw, mh);
+    }
+
+    /* 品牌 logo 水印 */
+    if (logoReady) {
+      ctx.save();
+      ctx.globalAlpha = .12;
+      var lw = W * .15;
+      var lh = lw * (logo.height / logo.width);
+      ctx.drawImage(logo, W * .05, H * .09, lw, lh);
+      ctx.restore();
+    }
+
+    /* 轻微暗角，提升缺口对比 */
+    var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
+    vg.addColorStop(0, 'rgba(10, 30, 60, 0)');
+    vg.addColorStop(1, 'rgba(10, 30, 60, .16)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawScene();
+    /* 缺口：压暗 + 白色描边 */
+    piecePath(targetX, targetY, PIECE);
+    ctx.fillStyle = 'rgba(12, 30, 60, .42)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, .92)';
+    ctx.stroke();
+    /* 拼图块：先画托影，再裁剪出同一场景并轻微提亮 */
+    ctx.save();
+    piecePath(curX, targetY, PIECE);
+    ctx.fillStyle = 'rgba(12, 30, 60, .25)';
+    ctx.shadowColor = 'rgba(8, 24, 48, .4)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    piecePath(curX, targetY, PIECE);
+    ctx.clip();
+    drawScene();
+    ctx.fillStyle = 'rgba(255, 255, 255, .2)';
+    ctx.fillRect(curX - 20, targetY - 20, PIECE + 64, PIECE + 40);
+    ctx.restore();
+    /* 拼图块白描边 */
+    ctx.save();
+    piecePath(curX, targetY, PIECE);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, .96)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function updateHandle() {
+    handle.style.transform = 'translateX(' + curX + 'px)';
+    fill.style.width = (curX + PIECE) + 'px';
+    handle.setAttribute('aria-valuenow', Math.round(curX / maxX() * 100));
+  }
+
+  function resetSlider() {
+    slider.classList.remove('is-ok', 'is-err');
+    hint.textContent = '向右滑动完成验证';
+  }
+
+  function newChallenge() {
+    targetX = rand(W * .48, Math.max(W * .48 + 1, W - PIECE - 14));
+    targetY = rand(Math.max(16, H * .2), Math.max(24, H - PIECE - 18));
+    curX = 0;
+    updateHandle();
+    draw();
+  }
+
+  function open(cb) {
+    if (mask.classList.contains('is-open')) return;
+    if (timer) { clearTimeout(timer); timer = null; }
+    state = ''; dragging = false; onPass = cb || null;
+    resetSlider();
+    if (closeBtn) closeBtn.disabled = false;
+    mask.classList.add('is-open');
+    layout();
+    newChallenge();
+    setTimeout(function () { try { handle.focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+
+  function close() {
+    mask.classList.remove('is-open');
+    state = ''; dragging = false; onPass = null;
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    resetSlider();
+  }
+
+  function success() {
+    state = 'ok';
+    curX = targetX;
+    updateHandle();
+    draw();
+    slider.classList.add('is-ok');
+    hint.textContent = '验证通过';
+    if (closeBtn) closeBtn.disabled = true;
+    var cb = onPass;
+    timer = setTimeout(function () {
+      timer = null;
+      close();
+      if (cb) cb();
+    }, 620);
+  }
+
+  function fail() {
+    state = 'err';
+    slider.classList.add('is-err');
+    hint.textContent = '验证失败，请重试';
+    timer = setTimeout(function () {
+      timer = null;
+      if (state !== 'err') return;
+      state = '';
+      slider.classList.remove('is-err');
+      hint.textContent = '向右滑动完成验证';
+      animateBack();
+    }, 720);
+  }
+
+  function animateBack() {
+    var from = curX, t0 = performance.now();
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var dur = reduce ? 1 : 280;
+    (function step(t) {
+      var p = Math.min(1, (t - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      curX = from * (1 - e);
+      updateHandle();
+      draw();
+      if (p < 1) raf = requestAnimationFrame(step); else raf = 0;
+    })(performance.now());
+  }
+
+  function release() {
+    if (state === 'ok') return;
+    if (Math.abs(curX - targetX) <= TOL) success();
+    else fail();
+  }
+
+  function stopDrag() {
+    if (!dragging) return;
+    dragging = false;
+    release();
+  }
+
+  handle.addEventListener('pointerdown', function (e) {
+    if (state === 'ok' || state === 'err') return;
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartCur = curX;
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    try { handle.focus({ preventScroll: true }); } catch (err) {}
+  });
+  handle.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    curX = Math.min(maxX(), Math.max(0, dragStartCur + (e.clientX - dragStartX)));
+    updateHandle();
+    draw();
+  });
+  handle.addEventListener('pointerup', stopDrag);
+  handle.addEventListener('pointercancel', stopDrag);
+  window.addEventListener('pointerup', function () { if (dragging) stopDrag(); });
+
+  handle.addEventListener('keydown', function (e) {
+    if (state === 'ok') return;
+    var stepPx = e.shiftKey ? 10 : 4;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      curX = Math.min(maxX(), curX + stepPx); updateHandle(); draw(); e.preventDefault();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      curX = Math.max(0, curX - stepPx); updateHandle(); draw(); e.preventDefault();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      release(); e.preventDefault();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!mask.classList.contains('is-open') || state === 'ok') return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  mask.addEventListener('click', function (e) {
+    if (e.target === mask && state !== 'ok') close();
+  });
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  window.addEventListener('resize', function () {
+    if (!mask.classList.contains('is-open')) return;
+    layout();
+    /* 目标重新约束回挑战区间 [0.48W, W-PIECE-14]，仅钳 maxX 会在退化布局后丢失缺口 */
+    var lo = W * .48, hi = Math.max(lo + 1, W - PIECE - 14);
+    targetX = Math.min(Math.max(targetX, lo), hi);
+    curX = Math.min(curX, maxX());
+    updateHandle();
+    draw();
+  });
+
+  /* 供登录页调用：验证通过后执行回调（继续发送验证码 / 登录） */
+  window.__capVerify = function (cb) { open(cb); };
+})();
+
+// ---------------- 登录页两步验证 2FA（2026-12-28 新增） ----------------
+// 触发：邮箱登录 / 账号密码登录通过滑块验证后调用；扫码登录不触发。
+// 规则：6 位身份验证器动态码或备用码；演示中 000000 视为错误。
+// 连续失败 5 次锁定 5 分钟；验证通过后执行回调（进入客户端）。
+(function () {
+  var mask = document.getElementById('tfaMask');
+  if (!mask) return;
+  var field = document.getElementById('tfaField');
+  var input = document.getElementById('tfaInput');
+  var err = document.getElementById('tfaErr');
+  var okBtn = document.getElementById('tfaOk');
+  var cancelBtn = document.getElementById('tfaCancel');
+  var closeBtn = document.getElementById('tfaClose');
+
+  var onPass = null;
+  var state = '';                 /* '' | 'ok' */
+  var fails = 0;
+  var lockUntil = 0;
+  var lockTimer = null;
+  var doneTimer = null;
+
+  function isOtp(v) { return /^\d{6}$/.test(v); }
+  function isBackup(v) { return /^(?=.*[A-Za-z-])[A-Za-z0-9][A-Za-z0-9-]{4,}[A-Za-z0-9]$/.test(v); }
+  function valid(v) { return isOtp(v) || isBackup(v); }
+  function locked() { return lockUntil > Date.now(); }
+  function mmss(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60); s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function notifyLock() { if (window.__tfaLockChanged) window.__tfaLockChanged(); }
+
+  function setErr(msg, good) {
+    err.textContent = msg || '';
+    err.classList.toggle('is-ok', !!good);
+    field.classList.toggle('is-err', !!msg && !good);
+  }
+  function restartShake() {
+    field.style.animation = 'none';
+    void field.offsetWidth;
+    field.style.animation = '';
+  }
+  function refresh() {
+    var v = input.value.trim();
+    var on = valid(v) && state !== 'ok' && !locked();
+    okBtn.disabled = !on;
+    if (locked()) okBtn.textContent = '请稍后';
+  }
+
+  function lockPaint() {
+    if (!locked()) { unlock(); return; }
+    input.disabled = true;
+    okBtn.disabled = true;
+    okBtn.textContent = '请稍后';
+    setErr('尝试次数过多，请 ' + mmss(lockUntil - Date.now()) + ' 后重试');
+    if (!lockTimer) lockTimer = setInterval(function () { if (locked()) lockPaint(); else unlock(); }, 1000);
+  }
+  function unlock() {
+    lockUntil = 0; fails = 0;
+    if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+    input.disabled = false;
+    okBtn.textContent = '验证';
+    setErr('');
+    refresh();
+    notifyLock();
+  }
+  function lockStart() {
+    lockUntil = Date.now() + 5 * 60 * 1000;
+    input.value = '';
+    notifyLock();
+    lockPaint();
+  }
+
+  function verify() {
+    if (state === 'ok') return;
+    if (locked()) { lockPaint(); return; }
+    var v = input.value.trim();
+    if (!valid(v)) { setErr('请输入 6 位数字验证码或备用码'); restartShake(); input.focus(); return; }
+    var ok = isOtp(v) ? v !== '000000' : true;
+    if (!ok) {
+      fails++;
+      if (fails >= 5) { lockStart(); return; }
+      setErr('验证码或备用码不正确，请重新输入');
+      restartShake();
+      try { input.select(); } catch (e) {}
+      return;
+    }
+    state = 'ok';
+    fails = 0; lockUntil = 0;
+    input.disabled = true;
+    okBtn.disabled = true;
+    okBtn.textContent = '验证通过';
+    cancelBtn.disabled = true;
+    if (closeBtn) closeBtn.disabled = true;
+    setErr('身份验证通过，正在进入…', true);
+    var cb = onPass;
+    doneTimer = setTimeout(function () {
+      doneTimer = null;
+      close();
+      if (cb) cb();
+    }, 720);
+  }
+
+  function open(cb) {
+    if (mask.classList.contains('is-open')) return;
+    if (doneTimer) { clearTimeout(doneTimer); doneTimer = null; }
+    onPass = cb || null;
+    state = '';
+    input.value = '';
+    input.disabled = false;
+    okBtn.textContent = '验证';
+    cancelBtn.disabled = false;
+    if (closeBtn) closeBtn.disabled = false;
+    setErr('');
+    refresh();
+    mask.classList.add('is-open');
+    if (locked()) lockPaint();
+    setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) {} }, 40);
+  }
+  function close() {
+    mask.classList.remove('is-open');
+    state = ''; onPass = null;
+    setErr('');
+    input.value = '';
+    refresh();
+  }
+
+  input.addEventListener('input', function () {
+    if (state === 'ok') return;
+    setErr('');
+    refresh();
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); if (!okBtn.disabled) verify(); }
+  });
+  okBtn.addEventListener('click', verify);
+  cancelBtn.addEventListener('click', function () { if (state !== 'ok') close(); });
+  if (closeBtn) closeBtn.addEventListener('click', function () { if (state !== 'ok') close(); });
+  mask.addEventListener('click', function (e) { if (e.target === mask && state !== 'ok') close(); });
+  document.addEventListener('keydown', function (e) {
+    if (mask.classList.contains('is-open') && state !== 'ok' && e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+
+  /* 供登录页调用：两步验证通过后执行回调（进入客户端）；锁定期间不再弹窗 */
+  window.__tfaLockRemain = function () { return locked() ? Math.max(0, lockUntil - Date.now()) : 0; };
+  window.__tfaVerify = function (cb) { if (locked()) { notifyLock(); return; } open(cb); };
 })();
 
 // ---------------- 子账号首次登录安全流程（2026-11-27 按需求截图重做美化） ----------------
