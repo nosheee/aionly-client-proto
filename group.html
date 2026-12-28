@@ -4009,11 +4009,6 @@ body.has-minapp .win-ctrl { visibility: hidden; }
 .lg-submit.is-on:hover { background: var(--primary-hover); }
 .lg-pane .lg-submit { margin-top: 6px; }
 
-/* 两步验证锁定提示：锁定期间常驻倒计时，到期自动隐藏 */
-.lg-lock-tip { display: none; margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--error); text-align: center; }
-.lg-lock-tip.is-on { display: block; }
-.lg-col.is-alt .lg-lock-tip { display: none; }
-
 .lg-links { display: flex; justify-content: space-between; margin-top: 17px; font-size: 15px; }
 .lg-link { color: var(--primary); cursor: pointer; }
 .lg-link:hover { color: var(--primary-hover); }
@@ -14051,37 +14046,10 @@ function toast(msg, ok) {
     enter(submit);
   }
 
-  /* 两步验证锁定：锁定期间在登录按钮下常驻倒计时，期间不发滑块/不弹 2FA */
-  var lockTip = document.getElementById('lgLockTip');
-  var lockTick = null;
-  function lockRemain() { return window.__tfaLockRemain ? window.__tfaLockRemain() : 0; }
-  function lockMMSS(ms) {
-    var s = Math.max(0, Math.ceil(ms / 1000));
-    var m = Math.floor(s / 60); s = s % 60;
-    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-  }
-  function lockCN(ms) {
-    var s = Math.max(1, Math.ceil(ms / 1000));
-    var m = Math.floor(s / 60); s = s % 60;
-    return (m ? m + ' 分 ' : '') + s + ' 秒';
-  }
-  function paintLock() {
-    var r = lockRemain();
-    if (lockTip) {
-      lockTip.textContent = r > 0 ? '两步验证已锁定，请 ' + lockMMSS(r) + ' 后重试' : '';
-      lockTip.classList.toggle('is-on', r > 0);
-    }
-    if (lockTick) { clearInterval(lockTick); lockTick = null; }
-    if (lockRemain() > 0) lockTick = setInterval(paintLock, 1000);
-  }
-  window.__tfaLockChanged = paintLock;
-  paintLock();
-
+  /* 两步验证锁定：期间不进入滑块/2FA，仅用 toast 反复提示（固定文案，无倒计时） */
   submit.addEventListener('click', function () {
     if (!check.classList.contains('is-on')) { toast('请勾选同意相关协议'); return; }
-    /* 两步验证锁定期间：不进入滑块/2FA，只在表单层提示 */
-    var lockLeft = lockRemain();
-    if (lockLeft > 0) { toast('两步验证已锁定，请 ' + lockCN(lockLeft) + ' 后重试'); paintLock(); return; }
+    if (window.__tfaLocked && window.__tfaLocked()) { toast('尝试次数过多，请五分钟后重试'); return; }
     var pane = root.querySelector('.lg-pane.is-active');
     var paneName = pane ? pane.getAttribute('data-pane') : '';
     if (paneName === 'account') {
@@ -14550,12 +14518,6 @@ function toast(msg, ok) {
   function isBackup(v) { return /^(?=.*[A-Za-z-])[A-Za-z0-9][A-Za-z0-9-]{4,}[A-Za-z0-9]$/.test(v); }
   function valid(v) { return isOtp(v) || isBackup(v); }
   function locked() { return lockUntil > Date.now(); }
-  function mmss(ms) {
-    var s = Math.max(0, Math.ceil(ms / 1000));
-    var m = Math.floor(s / 60); s = s % 60;
-    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-  }
-  function notifyLock() { if (window.__tfaLockChanged) window.__tfaLockChanged(); }
 
   function setErr(msg, good) {
     err.textContent = msg || '';
@@ -14579,7 +14541,7 @@ function toast(msg, ok) {
     input.disabled = true;
     okBtn.disabled = true;
     okBtn.textContent = '请稍后';
-    setErr('尝试次数过多，请 ' + mmss(lockUntil - Date.now()) + ' 后重试');
+    setErr('');
     if (!lockTimer) lockTimer = setInterval(function () { if (locked()) lockPaint(); else unlock(); }, 1000);
   }
   function unlock() {
@@ -14589,12 +14551,12 @@ function toast(msg, ok) {
     okBtn.textContent = '验证';
     setErr('');
     refresh();
-    notifyLock();
   }
   function lockStart() {
     lockUntil = Date.now() + 5 * 60 * 1000;
     input.value = '';
-    notifyLock();
+    setErr('');
+    toast('尝试次数过多，请五分钟后重试');
     lockPaint();
   }
 
@@ -14669,8 +14631,11 @@ function toast(msg, ok) {
   });
 
   /* 供登录页调用：两步验证通过后执行回调（进入客户端）；锁定期间不再弹窗 */
-  window.__tfaLockRemain = function () { return locked() ? Math.max(0, lockUntil - Date.now()) : 0; };
-  window.__tfaVerify = function (cb) { if (locked()) { notifyLock(); return; } open(cb); };
+  window.__tfaLocked = function () { return locked(); };
+  window.__tfaVerify = function (cb) {
+    if (locked()) { toast('尝试次数过多，请五分钟后重试'); return; }
+    open(cb);
+  };
 })();
 
 // ---------------- 子账号首次登录安全流程（2026-11-27 按需求截图重做美化） ----------------
