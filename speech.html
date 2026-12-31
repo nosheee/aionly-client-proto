@@ -8309,6 +8309,7 @@ body.pz-note-resizing .pz-note { transition: none; }
   --pz-bar-h: 56px;
   --pz-frame-gap: 10px;
   --pz-frame-radius: 10px;
+  --pz-stage-max-w: 1440px;
   --pz-workspace-top: calc(var(--pz-bar-h) + var(--pz-frame-gap));
   --pz-workspace-right: var(--pz-frame-gap);
   --pz-workspace-bottom: var(--pz-frame-gap);
@@ -8329,12 +8330,25 @@ body.pz-note-resizing .pz-note { transition: none; }
   --pz-shell-focus: #7db9ff;
 }
 
+body {
+  /* 桌面工作区限制在常见 1440px 宽度；空间足够时在左右评审栏之间居中。 */
+  --pz-stage-extra: max(
+    0px,
+    calc((100vw - var(--pz-workspace-left) - var(--pz-workspace-right) - var(--pz-stage-max-w)) / 2)
+  );
+}
+
 body.pz-map-open {
   --pz-workspace-left: calc(var(--pz-map-w) + var(--pz-frame-gap));
 }
 
 body.pz-note-open {
   --pz-workspace-right: calc(var(--pz-note-w) + var(--pz-frame-gap));
+}
+
+/* 跨页恢复打开状态时，首屏即按打开态排版，避免解析阶段先隐藏后出现。 */
+html[data-pz-map-open] body {
+  --pz-workspace-left: calc(var(--pz-map-w) + var(--pz-frame-gap));
 }
 
 html[data-theme="dark"] {
@@ -8495,6 +8509,15 @@ body { background: var(--pz-canvas); }
   transform: none;
   transition: transform .2s ease-out, opacity .15s ease-out;
 }
+
+html[data-pz-map-open] .pz-map {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: none;
+}
+
+.pz-map.no-anim { transition: none; }
 
 .pz-map-resizer {
   position: absolute;
@@ -9126,15 +9149,21 @@ body.pz-note-resizing .pz-note { transition: none; }
   .lg {
     position: fixed;
     top: var(--pz-workspace-top);
-    right: var(--pz-workspace-right);
+    right: calc(var(--pz-workspace-right) + var(--pz-stage-extra));
     bottom: var(--pz-workspace-bottom);
-    left: var(--pz-workspace-left);
+    left: calc(var(--pz-workspace-left) + var(--pz-stage-extra));
     height: auto;
     margin: 0;
     border-radius: var(--pz-frame-radius);
     box-shadow: 0 0 0 1px var(--pz-shell-border), 0 12px 30px rgba(0, 0, 0, .2);
   }
 
+  /* 侧栏切换后仍沿用居中余量，避免面板定位覆盖工作区宽度。 */
+  body.pz-map-open .app,
+  body.pz-map-open .lg { left: calc(var(--pz-workspace-left) + var(--pz-stage-extra)); }
+
+  body.pz-note-open .app,
+  body.pz-note-open .lg { right: calc(var(--pz-workspace-right) + var(--pz-stage-extra)); }
 }
 
 @media (max-width: 1179px) {
@@ -9150,6 +9179,10 @@ body.pz-note-resizing .pz-note { transition: none; }
 
   /* 窄屏侧栏是浮层：弹窗仍避开浮层，避免被父壳盖住。 */
   body.pz-map-open {
+    --pz-workspace-left: calc(min(var(--pz-map-w), 88vw) + var(--pz-frame-gap));
+  }
+
+  html[data-pz-map-open] body {
     --pz-workspace-left: calc(min(var(--pz-map-w), 88vw) + var(--pz-frame-gap));
   }
 
@@ -9242,9 +9275,9 @@ body.pz-note-resizing .pz-note { transition: none; }
   .mrp-mask
 ) {
   top: var(--pz-workspace-top);
-  right: var(--pz-workspace-right);
+  right: calc(var(--pz-workspace-right) + var(--pz-stage-extra));
   bottom: var(--pz-workspace-bottom);
-  left: var(--pz-workspace-left);
+  left: calc(var(--pz-workspace-left) + var(--pz-stage-extra));
   width: auto;
   height: auto;
   padding: clamp(14px, 2vw, 24px);
@@ -9289,6 +9322,13 @@ body.pz-note-resizing .pz-note { transition: none; }
 <script>
 /* 深色适配：在首屏渲染前应用主题，避免闪白 */
 (function(){try{if(localStorage.getItem('aionly-theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
+
+/* 页面地图跨页保持：首屏渲染前恢复打开态，避免页面切换时闪动。 */
+(function(){try{
+  var q=new URLSearchParams(location.search),v=q.get('map');
+  var open=v==='1'||(v!=='0'&&localStorage.getItem('aionly-proto-map-open-v2')==='1');
+  if(open)document.documentElement.setAttribute('data-pz-map-open','');
+}catch(e){}})();
 </script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
@@ -20865,9 +20905,11 @@ function toast(msg, ok) {
     document.body.classList.add('pz-map-open');
     updateMapButtons();
     try { localStorage.setItem(MAP_OPEN_KEY, '1'); } catch (e) {}
+    document.documentElement.removeAttribute('data-pz-map-open');
   }
   function closeMap() {
     if (!mapEl) return;
+    document.documentElement.removeAttribute('data-pz-map-open');
     mapEl.classList.remove('is-open');
     mapEl.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('pz-map-open');
@@ -21318,7 +21360,11 @@ function toast(msg, ok) {
       if (qs2.get('map') === '0') mapInit = false;
     } catch (e3) {}
     if (mapInit) {
+      /* 跨页恢复已打开状态时直接呈现，避免每次跳转都重播入场动画。 */
+      mapEl.classList.add('no-anim');
       openMap();
+      void mapEl.offsetWidth;
+      mapEl.classList.remove('no-anim');
     } else {
       closeMap();
     }
